@@ -128,9 +128,6 @@ sw.js             offline cache with versioned precache
 icon-192.png      app icon (192x192)
 icon-512.png      app icon (512x512)
 store/            cover and screenshots used in this README
-pc/               desktop app source (Electron wrapper for Windows and Linux)
-android/          Android app source (fullscreen WebView wrapper)
-BUILD.md          how to rebuild the desktop and Android apps
 ```
 
 ## Credits
