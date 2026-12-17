@@ -82,6 +82,20 @@ open the link, then use the install icon in the address bar (or **Menu → Cast,
 share → Install page as app**, or **Add to Home screen** on Android and iOS). It then
 opens in its own window and runs offline.
 
+## Download the apps
+
+Prefer a separate app? Get v1.0 from the
+[releases page](https://github.com/moonspiid/the-last-watch/releases/tag/v1.0):
+
+| Platform | File | How to run |
+| --- | --- | --- |
+| Android | `The-Last-Watch-Android-v1.0.apk` | Open the file on the phone and allow installs from this source if asked. Android 6.0 or newer. |
+| Windows | `The-Last-Watch-Windows-x64.zip` | Unzip the folder, then double-click `The Last Watch.exe`. If SmartScreen warns, choose **More info → Run anyway**. |
+| Linux | `The-Last-Watch-Linux-x64.tar.gz` | Unpack the archive, then run `The Last Watch/The Last Watch` (or `./The Last Watch` from inside the folder). |
+
+The desktop and Android apps run offline and use the same game files as the web
+version. Fish and settings stay on the device.
+
 ## Running it locally
 
 No build step, no dependencies. Open `index.html` in a browser, or serve the folder
@@ -114,6 +128,9 @@ sw.js             offline cache with versioned precache
 icon-192.png      app icon (192x192)
 icon-512.png      app icon (512x512)
 store/            cover and screenshots used in this README
+pc/               desktop app source (Electron wrapper for Windows and Linux)
+android/          Android app source (fullscreen WebView wrapper)
+BUILD.md          how to rebuild the desktop and Android apps
 ```
 
 ## Credits

@@ -1,0 +1,2951 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#060a12">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="version" content="1.0">
+<title>The Last Watch — six boats, one light, one night</title>
+<meta name="description" content="The Last Watch is a free browser game: one lighthouse, six boats and one night. Shine the light across the rocks, hold to widen the beam, and bring them home before dawn.">
+<link rel="canonical" href="https://moonspiid.github.io/the-last-watch/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Last Watch">
+<meta property="og:title" content="The Last Watch — six boats, one light, one night">
+<meta property="og:description" content="A free browser game. One lighthouse, six boats and one night: shine the light across the rocks and bring them home before dawn.">
+<meta property="og:image" content="https://moonspiid.github.io/the-last-watch/store/cover-630x500.png">
+<meta property="og:image:width" content="630">
+<meta property="og:image:height" content="500">
+<meta property="og:url" content="https://moonspiid.github.io/the-last-watch/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Last Watch — six boats, one light, one night">
+<meta name="twitter:description" content="A free browser game: one lighthouse, six boats and one night. Bring them home before dawn.">
+<meta name="twitter:image" content="https://moonspiid.github.io/the-last-watch/store/cover-630x500.png">
+<meta name="author" content="moonspiid">
+<meta name="keywords" content="browser game, html5 game, free browser game, narrative game, lighthouse game, atmospheric game, play in browser, mobile game">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame",
+"name":"The Last Watch",
+"url":"https://moonspiid.github.io/the-last-watch/",
+"image":"https://moonspiid.github.io/the-last-watch/store/cover-630x500.png",
+"description":"A free browser game: one lighthouse, six boats and one night. Bring them home before dawn.",
+"genre":["Narrative","Arcade","Atmospheric"],
+"gamePlatform":["Web browser","Android","iOS"],
+"applicationCategory":"Game",
+"operatingSystem":"Any",
+"playMode":"SinglePlayer",
+"author":{"@type":"Person","name":"moonspiid","url":"https://x.com/moonspiid"},
+"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<!-- The Last Watch v1.0 -->
+<style>
+  :root {
+    --ink: #060a12;
+    --deep: #0b1622;
+    --sea: #0e2230;
+    --amber: #f2c879;
+    --warm: #ffd9a0;
+    --paper: #e8e2d4;
+    --danger: #cf5b45;
+    --serif: Georgia, "Times New Roman", serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--ink); }
+  body { color: var(--paper); font-family: var(--mono); -webkit-tap-highlight-color: transparent; }
+  #game { position: fixed; inset: 0; overflow: hidden; background: var(--ink); }
+  body.rotated #game {
+    inset: auto; top: 0; left: 0;
+    width: 100vh; height: 100vw;
+    transform: rotate(90deg) translateY(-100%);
+    transform-origin: top left;
+  }
+  #scene { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    background:
+      radial-gradient(ellipse at 50% 45%, transparent 38%, rgba(2, 5, 9, .55) 100%),
+      linear-gradient(180deg, rgba(2, 5, 9, .2), transparent 30%, transparent 75%, rgba(2, 5, 9, .35));
+  }
+  .grain {
+    position: absolute; inset: -40%; pointer-events: none; z-index: 3; opacity: .035;
+    background-image: repeating-radial-gradient(circle at 17% 32%, #fff 0 1px, transparent 1px 3px);
+    background-size: 5px 5px; mix-blend-mode: screen;
+  }
+  #credit {
+    position: absolute; right: max(14px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom)); z-index: 7;
+    color: rgba(232, 226, 212, .38); font-family: var(--mono);
+    font-size: 8px; letter-spacing: .16em; text-decoration: none;
+    transition: color .2s;
+  }
+  #credit:hover { color: var(--amber); }
+  body:not(.playing) #credit { display: none; }
+  .overlay .credit {
+    position: fixed; left: 0; right: 0;
+    bottom: max(8px, env(safe-area-inset-bottom)); z-index: 2;
+    color: rgba(232, 226, 212, .38); font-family: var(--mono);
+    font-size: 8px; letter-spacing: .16em; text-align: center;
+    text-decoration: none;
+  }
+  .overlay .credit:hover { color: var(--amber); }
+  #end .credit {
+    left: auto; right: max(14px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    text-align: right;
+  }
+  #timer {
+    position: absolute; top: max(15px, env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%); z-index: 5; display: none;
+    flex-direction: column; align-items: center; gap: 7px;
+    pointer-events: none; color: var(--amber);
+    text-shadow: 0 0 18px rgba(242, 200, 121, .35);
+  }
+  body.playing #timer { display: flex; }
+  #timer b {
+    font-family: var(--mono); font-size: 13px; font-weight: 400;
+    letter-spacing: .2em; font-variant-numeric: tabular-nums;
+  }
+  .timer-track {
+    width: 92px; height: 2px; overflow: hidden;
+    background: rgba(232, 226, 212, .15);
+  }
+  #timer-fill {
+    display: block; width: 100%; height: 100%; background: var(--amber);
+    transform-origin: left; transition: transform .12s linear, background .3s;
+  }
+  #timer.low b { color: var(--danger); }
+  #timer.low #timer-fill { background: var(--danger); }
+  #timer.low { animation: timerPulse 1s ease-in-out infinite; }
+  @keyframes timerPulse { 50% { opacity: .55; } }
+  @media (max-width: 640px) {
+    #timer { top: max(12px, env(safe-area-inset-top)); }
+    #timer b { font-size: 12px; }
+    .timer-track { width: 74px; }
+  }
+
+  #battery {
+    position: absolute; top: max(15px, env(safe-area-inset-top)); left: 18px;
+    z-index: 5; display: none; align-items: center; gap: 10px;
+    padding: 8px 12px 8px 10px; border-radius: 8px;
+    border: 1px solid rgba(242, 200, 121, .22);
+    background: rgba(4, 10, 16, .72); backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
+  body.playing #battery { display: flex; }
+  .battery-shell {
+    position: relative; width: 38px; height: 19px; padding: 2px;
+    border: 1.5px solid rgba(232, 226, 212, .55); border-radius: 3px;
+  }
+  .battery-shell:after {
+    content: ""; position: absolute; right: -4px; top: 5px;
+    width: 2px; height: 7px; background: rgba(232, 226, 212, .55);
+    border-radius: 0 1px 1px 0;
+  }
+  #battery-fill {
+    display: block; width: 100%; height: 100%; border-radius: 1px;
+    background: var(--amber); box-shadow: 0 0 8px rgba(242, 200, 121, .35);
+    transition: width .2s, background .3s;
+  }
+  .battery-copy { display: flex; flex-direction: column; line-height: 1; }
+  .battery-copy small {
+    margin-bottom: 4px; color: rgba(232, 226, 212, .5);
+    font-size: 8px; letter-spacing: .16em; text-transform: uppercase;
+  }
+  .battery-copy b {
+    color: var(--amber); font-family: var(--mono); font-size: 13px;
+    font-weight: 400; letter-spacing: .05em;
+  }
+  #battery.low { border-color: rgba(207, 91, 69, .55); }
+  #battery.low #battery-fill {
+    background: var(--danger); box-shadow: 0 0 8px rgba(207, 91, 69, .5);
+  }
+  #battery.low .battery-copy b { color: var(--danger); }
+  @media (max-width: 640px) {
+    #battery { top: max(12px, env(safe-area-inset-top)); left: 12px; padding: 6px 9px; gap: 7px; }
+    .battery-shell { width: 30px; height: 15px; }
+    .battery-copy small { font-size: 7px; }
+    .battery-copy b { font-size: 11px; }
+  }
+
+  .icon-btn {
+    position: absolute; z-index: 6; display: none; place-items: center;
+    width: 46px; height: 46px; padding: 0; border-radius: 50%;
+    border: 1px solid rgba(242, 200, 121, .28);
+    background: rgba(6, 12, 19, .55); color: var(--amber);
+    backdrop-filter: blur(6px); cursor: pointer; touch-action: none;
+    transition: border-color .2s, background .2s, transform .1s;
+  }
+  .icon-btn:hover { border-color: rgba(242, 200, 121, .65); background: rgba(12, 22, 32, .8); }
+  .icon-btn:active { transform: scale(.94); }
+  body.playing .icon-btn { display: grid; }
+  #pad {
+    position: absolute; left: max(18px, env(safe-area-inset-left));
+    bottom: max(18px, env(safe-area-inset-bottom)); z-index: 6;
+    display: none; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); gap: 6px;
+  }
+  body.playing #pad { display: grid; }
+  #pad .icon-btn { position: static; display: grid; width: 40px; height: 40px; }
+  #mute { grid-column: 1; grid-row: 1; }
+  #full { grid-column: 2; grid-row: 1; }
+  #pause { grid-column: 3; grid-row: 2; }
+  #set { grid-column: 3; grid-row: 3; }
+  #pad #wide { width: 100%; height: 100%; }
+  #wide {
+    grid-column: 1 / span 2; grid-row: 2 / span 2; z-index: 0;
+    left: auto; right: auto; bottom: auto;
+    border-color: rgba(242, 200, 121, .42);
+    background: radial-gradient(circle at 35% 30%, rgba(242, 200, 121, .14), rgba(6, 12, 19, .7));
+  }
+  #mute, #set { z-index: 2; }
+  #full, #pause { z-index: 1; }
+  #wide svg { width: 34px; height: 34px; }
+  body:not(.playing) #pad { display: none; }
+  body.rotated #pad {
+    left: max(12px, env(safe-area-inset-left));
+    transform: none;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    grid-template-columns: repeat(3, 30px); grid-template-rows: repeat(3, 30px); gap: 5px;
+  }
+  body.rotated #pad .icon-btn { width: 30px; height: 30px; }
+  body.rotated #wide svg { width: 26px; height: 26px; }
+  body.rotated .codex-inner { padding: 14px 16px; }
+  body.rotated .codex-inner h2 { margin-bottom: 8px; font-size: clamp(22px, 4vw, 30px); }
+  body.rotated .codex-inner p { margin-bottom: 8px; }
+  body.rotated .codex-tabs { margin-bottom: 8px; }
+  body.rotated .codex-inner .replay-btn { margin-top: 8px; padding: 8px 18px; }
+  body.rotated .fish-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0; }
+  body.rotated .fish-card { padding: 4px 6px; }
+  body.rotated .fish-card svg { width: 20px; height: 20px; margin-bottom: 0; }
+  body.rotated .fish-card b { font-size: 11px; }
+  body.rotated .fish-card span { margin-top: 1px; font-size: 5px; }
+  body.rotated .fish-card p { margin-top: 2px; font-size: 7px; line-height: 1.25; }
+  #journal {
+    position: absolute; top: max(15px, env(safe-area-inset-top)); right: 18px; z-index: 6;
+    display: none; align-items: center; gap: 10px; padding: 8px 12px 8px 10px;
+    border-radius: 8px; border: 1px solid rgba(242, 200, 121, .22);
+    background: rgba(4, 10, 16, .72); backdrop-filter: blur(6px);
+    color: var(--paper); cursor: pointer; font-family: var(--mono);
+    transition: border-color .2s, background .2s;
+  }
+  body.playing #journal { display: flex; }
+  #journal svg { color: var(--amber); flex: 0 0 auto; }
+  #journal:hover { border-color: rgba(242, 200, 121, .55); background: rgba(12, 22, 32, .8); }
+  .journal-copy { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+  .journal-copy small { color: rgba(232, 226, 212, .5); font-size: 7px; letter-spacing: .18em; text-transform: uppercase; }
+  .journal-copy b { color: var(--paper); font-size: 11px; font-weight: 400; letter-spacing: .06em; }
+  #wide .ring { opacity: .45; transition: opacity .2s; }
+  #wide.held { border-color: var(--amber); background: radial-gradient(circle, rgba(242, 200, 121, .28), rgba(6, 12, 19, .8)); }
+  #wide.held .ring { opacity: 1; }
+  #mute.off { color: rgba(232, 226, 212, .5); }
+  #mute.off .slash { display: block !important; }
+  #mute.off .waves { display: none; }
+  .overlay {
+    position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background:
+      radial-gradient(ellipse at 50% 42%, rgba(6, 10, 18, .12), rgba(4, 7, 12, .74) 72%),
+      linear-gradient(180deg, rgba(4, 7, 12, .42), rgba(4, 7, 12, .78));
+    text-align: center;
+  }
+  #end {
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(6, 10, 18, .08), rgba(4, 7, 12, .72) 74%),
+      linear-gradient(180deg, rgba(4, 7, 12, .38), rgba(4, 7, 12, .78));
+  }
+  #fireworks {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none;
+  }
+  .end-inner { position: relative; z-index: 1; }
+  .overlay[hidden] { display: none !important; }
+  .start-inner, .end-inner { width: min(680px, 100%); max-height: 92vh; overflow-y: auto; }
+  .secondary-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .text-btn {
+    padding: 10px 14px; border: 1px solid rgba(242, 200, 121, .28);
+    background: transparent; color: rgba(232, 226, 212, .7); cursor: pointer;
+    font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase;
+    transition: border-color .2s, color .2s;
+  }
+  .text-btn:hover { border-color: var(--amber); color: var(--amber); }
+  .story-btn {
+    position: fixed; top: max(18px, env(safe-area-inset-top));
+    right: max(18px, env(safe-area-inset-right)); z-index: 21;
+  }
+  .fish-count { color: var(--amber); }
+  #fish-reward { margin-top: 22px; }
+  .reward-label { margin: 0 0 8px; color: var(--amber); font-size: 9px; letter-spacing: .28em; text-transform: uppercase; }
+  .reward-card {
+    display: flex; align-items: center; gap: 14px; width: min(380px, 100%);
+    margin: 0 auto; padding: 12px 14px; border: 1px solid rgba(242, 200, 121, .22);
+    background: rgba(4, 10, 16, .6); text-align: left;
+  }
+  .reward-card b { display: block; color: var(--paper); font-family: var(--serif); font-size: 20px; font-weight: 400; }
+  .reward-card span { display: block; margin-top: 3px; color: var(--amber); font-family: var(--mono); font-size: 8px; letter-spacing: .14em; text-transform: uppercase; }
+  .reward-card p { margin: 6px 0 0; color: rgba(232, 226, 212, .62); font-size: 11px; line-height: 1.5; }
+  .reward-note { margin: 8px 0 0; color: rgba(232, 226, 212, .55); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
+  #codex { z-index: 30; background: rgba(2, 6, 10, .9); }
+  .codex-inner {
+    position: relative;
+    width: min(780px, 100%); max-height: calc(100% - 8px); padding: 28px;
+    border: 1px solid rgba(242, 200, 121, .18); background: rgba(5, 11, 17, .96);
+    text-align: left; display: flex; flex-direction: column; overflow: hidden;
+  }
+  #codex-body {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin; scrollbar-color: rgba(242,200,121,.35) transparent;
+  }
+  .codex-x {
+    position: absolute; top: 8px; right: 10px; z-index: 2;
+    width: 32px; height: 32px; border: 1px solid rgba(242,200,121,.3);
+    background: rgba(4,10,16,.85); color: var(--paper); font-size: 20px;
+    line-height: 1; cursor: pointer; font-family: var(--mono);
+  }
+  .codex-x:hover { border-color: var(--amber); color: var(--amber); }
+  .codex-inner h2 { margin: 0 0 14px; color: var(--paper); font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 5vw, 44px); }
+  .codex-inner p { margin: 0 0 14px; color: rgba(232, 226, 212, .7); font-size: 12px; line-height: 1.8; }
+  .codex-tabs { display: flex; gap: 8px; margin: 0 0 16px; }
+  .codex-tabs .text-btn.active { border-color: var(--amber); color: var(--amber); }
+  .end-inner .secondary-actions { padding: 10px 0 0; }
+  .fish-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
+  .fish-card { padding: 12px; border: 1px solid rgba(242, 200, 121, .14); background: rgba(255, 255, 255, .02); }
+  .fish-card.locked { opacity: .5; }
+  .fish-card svg { display: block; margin: 0 auto 8px; }
+  .fish-card b { display: block; color: var(--paper); font-family: var(--serif); font-size: 16px; font-weight: 400; }
+  .fish-card span { display: block; margin-top: 3px; color: var(--amber); font-family: var(--mono); font-size: 8px; letter-spacing: .12em; text-transform: uppercase; }
+  .fish-card p { margin: 8px 0 0; color: rgba(232, 226, 212, .58); font-size: 10px; line-height: 1.5; }
+  #pause-screen { z-index: 15; background: rgba(2, 6, 10, .72); }
+  .pause-inner { text-align: center; }
+  .pause-inner h2 {
+    margin: 0; color: var(--paper); font-family: var(--serif); font-weight: 400;
+    font-size: clamp(48px, 9vw, 96px); line-height: .9;
+  }
+  #settings { z-index: 25; background: rgba(2, 6, 10, .9); }
+  .settings-inner {
+    width: min(430px, 100%); padding: 26px; border: 1px solid rgba(242, 200, 121, .18);
+    background: rgba(5, 11, 17, .96); text-align: left;
+  }
+  .settings-inner h2 {
+    margin: 0 0 20px; color: var(--paper); font-family: var(--serif);
+    font-weight: 400; font-size: clamp(28px, 5vw, 40px);
+  }
+  .slider-row {
+    display: grid; grid-template-columns: 72px 1fr 46px; gap: 12px; align-items: center;
+    margin: 18px 0; color: rgba(232, 226, 212, .72); font-family: var(--mono);
+    font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
+  }
+  .slider-row input { width: 100%; accent-color: var(--amber); }
+  .slider-row b { color: var(--amber); text-align: right; font-weight: 400; }
+  .settings-note { margin: 18px 0 0; color: rgba(232, 226, 212, .52); font-size: 10px; line-height: 1.6; }
+  @media (max-width: 640px) {
+    #pad { grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); gap: 6px; }
+
+    .fish-grid { grid-template-columns: repeat(2, 1fr); }
+    .codex-inner { padding: 18px; }
+    .secondary-actions { margin-top: 12px; }
+    .text-btn { padding: 9px 12px; font-size: 8px; }
+    .reward-card { padding: 10px; gap: 10px; }
+    .reward-card b { font-size: 17px; }
+  }
+  .kicker {
+    margin: 0 0 18px; color: var(--amber); font-size: 10px; letter-spacing: .38em;
+    text-transform: uppercase; opacity: .9;
+  }
+  h1 {
+    margin: 0; color: var(--paper); font-family: var(--serif); font-weight: 400;
+    font-size: clamp(48px, 10vw, 112px); line-height: .84; letter-spacing: -.035em;
+    text-shadow: 0 0 42px rgba(242, 200, 121, .16);
+  }
+  h1 span { display: block; color: var(--amber); font-style: italic; font-size: .62em; letter-spacing: .02em; margin-top: .18em; }
+  .sub {
+    margin: 26px auto 0; max-width: 460px; color: rgba(232, 226, 212, .68);
+    font-size: 12px; line-height: 1.8; letter-spacing: .12em; text-transform: uppercase;
+  }
+  .start-btn, .replay-btn {
+    margin-top: 32px; padding: 16px 34px; border: 1px solid var(--amber);
+    background: transparent; color: var(--amber); font-family: var(--mono);
+    font-size: 11px; letter-spacing: .32em; text-transform: uppercase; cursor: pointer;
+    transition: background .25s, color .25s, box-shadow .25s;
+  }
+  .start-btn:hover, .replay-btn:hover {
+    background: var(--amber); color: #10100b; box-shadow: 0 0 38px rgba(242, 200, 121, .3);
+  }
+  .hint {
+    margin: 30px 0 0; color: rgba(232, 226, 212, .38); font-size: 9px;
+    letter-spacing: .22em; text-transform: uppercase;
+  }
+  .end-inner .kicker { margin-bottom: 12px; }
+  .end-inner h2 {
+    margin: 0; font-family: var(--serif); font-weight: 400; color: var(--paper);
+    font-size: clamp(34px, 7vw, 72px); line-height: .95; letter-spacing: -.02em;
+  }
+  .score {
+    display: flex; align-items: baseline; justify-content: center; gap: 8px;
+    margin-top: 26px; color: var(--amber); font-family: var(--serif);
+  }
+  .score b { font-size: clamp(56px, 13vw, 120px); font-weight: 400; line-height: .8; }
+  .score span { font-family: var(--mono); font-size: 13px; letter-spacing: .2em; opacity: .55; }
+  .end-inner .sub { margin-top: 18px; }
+  .end-inner .replay-btn { margin-top: 30px; }
+  #end.has-reward .end-inner h2 { font-size: clamp(26px, 5.5vw, 38px); }
+  #end.has-reward .score { margin-top: 4px; }
+  #end.has-reward .score b { font-size: clamp(36px, 8vw, 56px); }
+  #end.has-reward .end-inner .sub { margin-top: 6px; }
+  #end.has-reward #fish-reward { margin-top: 6px; }
+  #end.has-reward .reward-label { margin-bottom: 4px; font-size: 7px; }
+  #end.has-reward .reward-card { padding: 6px 10px; gap: 10px; width: min(360px, 100%); }
+  #end.has-reward .reward-card b { font-size: 17px; }
+  #end.has-reward .reward-card span { font-size: 7px; }
+  #end.has-reward .reward-card p { margin-top: 3px; font-size: 9px; line-height: 1.35; }
+  #end.has-reward .reward-note { margin-top: 4px; font-size: 7px; }
+  #end.has-reward .end-inner .replay-btn { margin-top: 8px; padding: 9px 22px; }
+  #end.has-reward .end-inner .secondary-actions { margin-top: 4px; padding-top: 4px; }
+  #end.has-reward .end-inner .text-btn { padding: 7px 10px; font-size: 7px; }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .end-inner h2 { font-size: clamp(28px, 6vw, 44px); }
+    .score { margin-top: 10px; }
+    .score b { font-size: clamp(42px, 9vw, 64px); }
+    .end-inner .sub { margin-top: 10px; }
+    .end-inner .replay-btn { margin-top: 14px; padding: 10px 24px; }
+    .end-inner .secondary-actions { margin-top: 8px; }
+    #fish-reward { margin-top: 10px; }
+  }
+  @media (max-width: 640px) {
+    h1 { font-size: clamp(46px, 16vw, 76px); }
+    .sub { font-size: 10px; letter-spacing: .08em; line-height: 1.7; }
+    .hint { font-size: 8px; letter-spacing: .12em; line-height: 1.7; }
+    #wide { width: 100%; height: 100%; }
+    #wide svg { width: 30px; height: 30px; }
+    #journal { padding: 6px 9px; gap: 7px; }
+    .journal-copy small { font-size: 6px; }
+    .journal-copy b { font-size: 10px; }
+  }
+  @media (max-height: 560px) and (orientation: landscape) {
+    #pad {
+      left: max(12px, env(safe-area-inset-left));
+      transform: none;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      grid-template-columns: repeat(3, 30px); grid-template-rows: repeat(3, 30px); gap: 5px;
+    }
+    #pad .icon-btn { width: 30px; height: 30px; }
+    #wide svg { width: 26px; height: 26px; }
+    .overlay { padding: 12px; }
+    .codex-inner {
+      padding: 14px 16px;
+      max-height: calc(100% - 8px);
+    }
+    .codex-inner h2 { margin-bottom: 8px; font-size: clamp(22px, 4vw, 30px); }
+    .codex-inner p { margin-bottom: 8px; }
+    .codex-tabs { margin-bottom: 8px; }
+    .codex-inner .replay-btn { margin-top: 8px; padding: 8px 18px; }
+    .fish-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0; }
+    .fish-card { padding: 4px 6px; }
+    .fish-card svg { width: 20px; height: 20px; margin-bottom: 0; }
+    .fish-card b { font-size: 11px; }
+    .fish-card span { margin-top: 1px; font-size: 5px; }
+    .fish-card p { margin-top: 2px; font-size: 7px; line-height: 1.25; }
+    h1 { font-size: clamp(34px, 9vw, 64px); }
+    .sub { margin-top: 12px; }
+    .start-btn { margin-top: 18px; padding: 12px 26px; }
+    .hint { margin-top: 14px; }
+  }
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="scene" aria-label="The Last Watch: a lighthouse lights the sea and guides boats to the harbor."></canvas>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+  <a id="credit" href="https://x.com/moonspiid" target="_blank" rel="noopener">© @moonspiid · v1.0</a>
+
+  <div id="timer" aria-label="Time left">
+    <b id="timer-value">3:00</b>
+    <span class="timer-track"><i id="timer-fill"></i></span>
+  </div>
+
+  <div id="battery" aria-label="Lighthouse battery">
+    <span class="battery-shell"><i id="battery-fill"></i></span>
+    <span class="battery-copy"><small>Battery</small><b id="battery-value">100%</b></span>
+  </div>
+
+  <div id="pad" aria-label="Lighthouse controls">
+    <button class="icon-btn" id="mute" type="button" aria-label="Mute sound" title="Sound" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z"></path>
+        <path class="waves" d="M16 9c1.2 1.1 1.2 4.9 0 6M18.8 6.6c2.6 2.6 2.6 8.2 0 10.8"></path>
+        <path class="slash" d="M4 4l16 16" style="display:none"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" id="full" type="button" aria-label="Change orientation" title="Orientation">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="8" y="3" width="8" height="18" rx="2"></rect>
+        <path d="M4 8a8 8 0 0 1 5-5M20 16a8 8 0 0 1-5 5"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" id="pause" type="button" aria-label="Pause" title="Pause">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M9 5v14M15 5v14"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" id="set" type="button" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16"></path>
+        <circle cx="9" cy="7" r="2.2" fill="currentColor" stroke="none"></circle>
+        <circle cx="15" cy="12" r="2.2" fill="currentColor" stroke="none"></circle>
+        <circle cx="10" cy="17" r="2.2" fill="currentColor" stroke="none"></circle>
+      </svg>
+    </button>
+
+  <button class="icon-btn" id="wide" type="button" aria-label="Hold to widen the beam" title="Widen the beam">
+    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+      <path class="ring" d="M20 20 L37 8 M20 20 L37 20 M20 20 L37 32"></path>
+      <path d="M20 20 L33 13 M20 20 L33 27"></path>
+      <circle cx="20" cy="20" r="3.2" fill="currentColor" stroke="none"></circle>
+    </svg>
+  </button>
+  </div>
+
+
+
+  <button class="hud-panel" id="journal" type="button" aria-label="Open logbook" title="History">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 0 4 23V5.5z"></path>
+      <path d="M8 7h8M8 11h8M8 15h5"></path>
+    </svg>
+    <span class="journal-copy"><small>History</small><b>Logbook</b></span>
+  </button>
+
+  <div class="overlay" id="start">
+    <div class="start-inner">
+      <p class="kicker">One night · one lighthouse</p>
+      <h1>The Last<span>Watch</span></h1>
+      <p class="sub">Six boats. One light. Dawn is coming.</p>
+      <button class="start-btn" id="start-btn" type="button">Light up</button>
+      <div class="secondary-actions">
+        <button class="text-btn story-btn" type="button">Story</button>
+        <button class="text-btn fish-btn" type="button">Fish <span class="fish-count">0/6</span></button>
+      </div>
+      <p class="hint">Drag to aim · Hold to widen</p>
+      <a class="credit" href="https://x.com/moonspiid" target="_blank" rel="noopener">© @moonspiid · v1.0</a>
+    </div>
+  </div>
+
+  <div class="overlay" id="end" hidden>
+    <canvas id="fireworks" aria-hidden="true"></canvas>
+    <div class="end-inner">
+      <p class="kicker" id="end-kicker">Dawn</p>
+      <h2 id="end-title">The lighthouse holds</h2>
+      <div class="score"><b id="end-score">0</b><span>/ 6</span></div>
+      <p class="sub">boats brought home</p>
+      <div id="fish-reward" hidden></div>
+      <button class="replay-btn" id="replay-btn" type="button">Play again</button>
+      <div class="secondary-actions">
+        <button class="text-btn story-btn" type="button">Story</button>
+        <button class="text-btn fish-btn" type="button">Fish <span class="fish-count">0/6</span></button>
+      </div>
+      <a class="credit" href="https://x.com/moonspiid" target="_blank" rel="noopener">© @moonspiid · v1.0</a>
+    </div>
+  </div>
+
+  <div class="overlay" id="codex" hidden>
+    <div class="codex-inner">
+      <button class="codex-x" id="codex-close-x" type="button" aria-label="Close logbook">×</button>
+      <p class="kicker" id="codex-kicker">The logbook</p>
+      <h2 id="codex-title">Rare fish</h2>
+      <div class="codex-tabs">
+        <button class="text-btn" id="codex-story" type="button">Story</button>
+        <button class="text-btn" id="codex-fish" type="button">Fish</button>
+      </div>
+      <div id="codex-body"></div>
+      <button class="replay-btn" id="codex-close" type="button">Close</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="pause-screen" hidden>
+    <div class="pause-inner">
+      <p class="kicker">The watch</p>
+      <h2>Pause</h2>
+      <p class="sub">The lighthouse is waiting.</p>
+      <button class="replay-btn" id="resume-btn" type="button">Resume</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="settings" hidden>
+    <div class="settings-inner">
+      <p class="kicker">Settings</p>
+      <h2>Sound</h2>
+      <label class="slider-row"><span>Music</span><input id="music-range" type="range" min="0" max="100" value="100"><b id="music-value">100%</b></label>
+      <label class="slider-row"><span>Effects</span><input id="sfx-range" type="range" min="0" max="100" value="100"><b id="sfx-value">100%</b></label>
+      <p class="settings-note">The sound button mutes everything. The game pauses while settings are open.</p>
+      <button class="replay-btn" id="settings-close" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("scene");
+  var ctx = canvas.getContext("2d");
+  var startEl = document.getElementById("start");
+  var endEl = document.getElementById("end");
+  var startBtn = document.getElementById("start-btn");
+  var replayBtn = document.getElementById("replay-btn");
+  var endKicker = document.getElementById("end-kicker");
+  var endTitle = document.getElementById("end-title");
+  var endScore = document.getElementById("end-score");
+  var fwCanvas = document.getElementById("fireworks");
+  var fwCtx = fwCanvas.getContext("2d");
+  var wideBtn = document.getElementById("wide");
+  var muteBtn = document.getElementById("mute");
+  var timerEl = document.getElementById("timer");
+  var timerValue = document.getElementById("timer-value");
+  var timerFill = document.getElementById("timer-fill");
+  var batteryEl = document.getElementById("battery");
+  var batteryFill = document.getElementById("battery-fill");
+  var batteryValue = document.getElementById("battery-value");
+  var fishReward = document.getElementById("fish-reward");
+  var codexEl = document.getElementById("codex");
+  var codexKicker = document.getElementById("codex-kicker");
+  var codexTitle = document.getElementById("codex-title");
+  var codexBody = document.getElementById("codex-body");
+  var codexClose = document.getElementById("codex-close");
+  var codexCloseX = document.getElementById("codex-close-x");
+  var fishCountEls = document.querySelectorAll(".fish-count");
+  var fishButtons = document.querySelectorAll(".fish-btn");
+  var storyButtons = document.querySelectorAll(".story-btn");
+  var journalBtn = document.getElementById("journal");
+  var codexStoryBtn = document.getElementById("codex-story");
+  var codexFishBtn = document.getElementById("codex-fish");
+  var codexReturnMode = null;
+  var fullBtn = document.getElementById("full");
+  var pauseBtn = document.getElementById("pause");
+  var setBtn = document.getElementById("set");
+  var pauseEl = document.getElementById("pause-screen");
+  var resumeBtn = document.getElementById("resume-btn");
+  var settingsEl = document.getElementById("settings");
+  var settingsClose = document.getElementById("settings-close");
+  var musicRange = document.getElementById("music-range");
+  var sfxRange = document.getElementById("sfx-range");
+  var musicValue = document.getElementById("music-value");
+  var sfxValue = document.getElementById("sfx-value");
+  var pausedByButton = false;
+  var settingsReturnMode = null;
+
+  var DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var W = 0, H = 0;
+  var TOTAL_BOATS = 6;
+  var GAME_SECONDS = 180;
+
+  var C = {
+    ink: "#060a12",
+    deep: "#0b1622",
+    sea: "#0e2230",
+    amber: "#f2c879",
+    warm: "#ffd9a0",
+    paper: "#e8e2d4",
+    danger: "#cf5b45"
+  };
+
+  var FISH_KEY = "veille-fish-v1";
+  var AUDIO_KEY = "veille-audio-v2";
+  var FISH_TYPES = [
+    { id: "argent", name: "Silver Lantern", color: "#dce8e8", accent: "#f2c879", desc: "A shard of moonlight caught in its scales." },
+    { id: "ambre", name: "Amber Seabream", color: "#e8b94f", accent: "#f28f6b", desc: "It glows like an ember beneath the water." },
+    { id: "lune", name: "Moon Mullet", color: "#b8d4e8", accent: "#e8e2d4", desc: "They say it swims only on windless nights." },
+    { id: "etoile", name: "Star Weever", color: "#6fc7c1", accent: "#f2c879", desc: "Its spines trace a constellation." },
+    { id: "brume", name: "Mist Carp", color: "#b8b0c8", accent: "#8fe0d8", desc: "It appears when the harbor disappears." },
+    { id: "cuivre", name: "Copper Red Mullet", color: "#c46a4e", accent: "#f2c879", desc: "A copper fish, warm as a lamp." }
+  ];
+
+  var lamp = { x: 0, y: 0 };
+  var harbor = { x: 0, y: 0 };
+  var moon = { x: 0, y: 0 };
+  var horizon = 0;
+  var rocks = [];
+  var skyStars = [];
+  var scoreStars = [];
+  var fog = [];
+  var seaFoam = [];
+  var seaGlints = [];
+  var ambientTrawlers = [];
+
+  var mouseWide = false;
+  var buttonWide = false;
+  var keyWide = false;
+  var last = performance.now();
+  var ambientT = 0;
+  var fwParticles = [];
+  var fwFlashes = [];
+  var fwActive = false;
+  var fwRaf = 0;
+  var fwLast = 0;
+  var fwEndAt = 0;
+  var fwBurstTimer = 0;
+  var fwBig = false;
+
+  var game = {
+    mode: "intro",
+    elapsed: 0,
+    timeLeft: GAME_SECONDS,
+    battery: 100,
+    aim: -0.35,
+    beamW: 0.055,
+    wide: false,
+    saved: 0,
+    lost: 0,
+    resolved: 0,
+    spawned: 0,
+    spawns: [2, 24, 46, 68, 90, 112],
+    boats: [],
+    particles: [],
+    explosions: [],
+    shake: 0,
+    endTimer: 0,
+    endReason: "",
+    hornTimer: 12,
+    waveTimer: 6,
+    ambientTimer: 5
+  };
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function scale() { return clamp(W / 1440, 0.55, 1.35); }
+
+  function seeded(seed) {
+    var s = seed >>> 0;
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function makeRock(x, y, r, seed) {
+    var rnd = seeded(seed);
+    var pts = [];
+    var n = 8;
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2;
+      var rr = r * (0.65 + rnd() * 0.55);
+      pts.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr * 0.7 });
+    }
+    return { x: x, y: y, r: r, pts: pts, seed: seed };
+  }
+
+  function layout() {
+    var shortLandscape = H < 560 && W > H;
+    horizon = H * 0.46;
+    lamp.x = W * (shortLandscape ? 0.20 : 0.145);
+    lamp.y = H * 0.43;
+    harbor.x = W * 0.89;
+    harbor.y = H * 0.65;
+    moon.x = W * 0.76;
+    moon.y = H * 0.18;
+
+    rocks = [
+      makeRock(W * 0.43, H * 0.64, Math.max(18, W * 0.026), 11),
+      makeRock(W * 0.61, H * 0.78, Math.max(15, W * 0.022), 29),
+      makeRock(W * 0.72, H * 0.69, Math.max(13, W * 0.019), 47),
+      makeRock(W * 0.44, H * 0.94, Math.max(16, W * 0.024), 71),
+      makeRock(W * 0.29, H * 0.80, Math.max(12, W * 0.018), 83),
+      makeRock(W * 0.72, H * 0.86, Math.max(14, W * 0.021), 97),
+      makeRock(W * 0.82, H * 0.72, Math.max(11, W * 0.017), 113),
+      makeRock(W * 0.40, H * 0.90, Math.max(16, W * 0.024), 131),
+      makeRock(W * 0.57, H * 0.68, Math.max(10, W * 0.015), 149)
+    ];
+
+    skyStars = [];
+    for (var i = 0; i < 34; i++) {
+      skyStars.push({
+        x: W * (0.02 + Math.random() * 0.96),
+        y: H * (0.03 + Math.random() * 0.43),
+        r: rand(0.5, 1.4),
+        a: rand(0.15, 0.55)
+      });
+    }
+
+    scoreStars = [];
+    for (var s = 0; s < 6; s++) {
+      scoreStars.push({
+        x: W * (0.55 + s * 0.065),
+        y: H * (0.13 + (s % 2) * 0.045),
+        r: Math.max(1.2, W * 0.0018)
+      });
+    }
+
+    fog = [];
+    for (var f = 0; f < 6; f++) {
+      fog.push({
+        x: Math.random(),
+        y: 0.56 + Math.random() * 0.3,
+        r: 0.18 + Math.random() * 0.22,
+        speed: 0.004 + Math.random() * 0.01,
+        a: 0.035 + Math.random() * 0.035
+      });
+    }
+
+    seaFoam = [];
+    for (var sf = 0; sf < 34; sf++) {
+      seaFoam.push({
+        x: Math.random(),
+        y: 0.03 + Math.random() * 0.9,
+        phase: rand(0, Math.PI * 2),
+        size: rand(0.7, 2.4)
+      });
+    }
+    seaGlints = [];
+    for (var sg = 0; sg < 38; sg++) {
+      seaGlints.push({
+        x: Math.random(),
+        y: 0.02 + Math.random() * 0.86,
+        phase: rand(0, Math.PI * 2),
+        len: rand(4, 15)
+      });
+    }
+  }
+
+  function resize() {
+    var r = canvas.getBoundingClientRect();
+    var ow = W, oh = H;
+    W = Math.max(1, canvas.clientWidth || r.width);
+    H = Math.max(1, canvas.clientHeight || r.height);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fwCanvas.width = Math.round(W * DPR);
+    fwCanvas.height = Math.round(H * DPR);
+    fwCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    layout();
+    if (ow > 0 && oh > 0) {
+      var sx = W / ow, sy = H / oh;
+      game.boats.forEach(function (b) { b.x *= sx; b.y *= sy; });
+      game.particles.forEach(function (p) { p.x *= sx; p.y *= sy; });
+      game.explosions.forEach(function (ex) { ex.x *= sx; ex.y *= sy; });
+    }
+  }
+
+  function isLit(x, y) {
+    var dx = x - lamp.x, dy = y - lamp.y;
+    var d = Math.hypot(dx, dy);
+    if (d < 4) return true;
+    var a = Math.atan2(dy, dx);
+    var diff = Math.atan2(Math.sin(a - game.aim), Math.cos(a - game.aim));
+    return d < Math.hypot(W, H) * 1.15 && Math.abs(diff) < game.beamW;
+  }
+
+  function addParticles(x, y, color, count, power) {
+    for (var i = 0; i < count; i++) {
+      var a = rand(0, Math.PI * 2);
+      var v = rand(0.2, 1) * power;
+      game.particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v - rand(0, 14),
+        life: rand(0.5, 1.5),
+        max: 1.5,
+        size: rand(0.8, 2.4),
+        color: color
+      });
+    }
+  }
+
+  function spawnBoat() {
+    var spots = [
+      [0.36, 0.77], [0.52, 0.84], [0.66, 0.76],
+      [0.38, 0.70], [0.58, 0.82], [0.33, 0.72]
+    ];
+    var p = spots[game.spawned % spots.length];
+    Sound.boatHorn(clamp((p[0] * 2 - 1) * 0.7, -1, 1));
+    game.boats.push({
+      x: W * (p[0] + rand(-0.02, 0.02)),
+      y: H * (p[1] + rand(-0.015, 0.015)),
+      phase: rand(0, Math.PI * 2),
+      signalT: rand(0.2, 1.1),
+      ring: 0,
+      glow: 0,
+      lit: false,
+      size: rand(0.9, 1.15),
+      dead: false
+    });
+  }
+
+  function saveBoat(b, index) {
+    if (b.dead) return;
+    b.dead = true;
+    game.boats.splice(index, 1);
+    game.saved += 1;
+    game.resolved += 1;
+    game.battery = Math.min(100, game.battery + 6);
+    addParticles(harbor.x, harbor.y - 12, C.warm, 22, 60);
+    Sound.bell();
+  }
+
+  function loseBoat(b, index) {
+    if (b.dead) return;
+    b.dead = true;
+    game.boats.splice(index, 1);
+    game.lost += 1;
+    game.resolved += 1;
+    game.shake = Math.max(game.shake, 12);
+    game.explosions.push({ x: b.x, y: b.y, life: 0.8, max: 0.8 });
+    addParticles(b.x, b.y, C.warm, 26, 90);
+    addParticles(b.x, b.y, "#ff6b3d", 18, 65);
+    Sound.boom(clamp((b.x / W) * 2 - 1, -1, 1));
+  }
+
+  function updateBoat(b, dt, index) {
+    var lit = isLit(b.x, b.y);
+    b.lit = lit;
+    b.glow += ((lit ? 1 : 0) - b.glow) * Math.min(1, dt * 7);
+    b.signalT += dt;
+    if (b.signalT > 2.1 + b.phase * 0.12) {
+      b.signalT = 0;
+      b.ring = 1;
+      if (!lit) Sound.ping(clamp((b.x / W) * 2 - 1, -1, 1), 0.028);
+    }
+    b.ring = Math.max(0, b.ring - dt * 0.75);
+
+    if (lit) {
+      var dx = harbor.x - b.x;
+      var dy = harbor.y - b.y;
+      var d = Math.hypot(dx, dy) || 1;
+      var speed = (32 + Math.min(28, d * 0.035)) * scale();
+      b.x += (dx / d) * speed * dt;
+      b.y += (dy / d) * speed * dt + Math.sin(game.elapsed * 2 + b.phase) * 4 * dt;
+      if (d < 30 * scale()) saveBoat(b, index);
+    } else {
+      b.x += (8 + Math.sin(game.elapsed * 0.8 + b.phase) * 2) * scale() * dt;
+      b.y += (3.5 + Math.cos(game.elapsed * 0.7 + b.phase) * 1.5) * scale() * dt;
+      for (var r = 0; r < rocks.length; r++) {
+        if (Math.hypot(b.x - rocks[r].x, b.y - rocks[r].y) < rocks[r].r + 10 * scale()) {
+          loseBoat(b, index);
+          return;
+        }
+      }
+      if (b.x > W + 80 || b.y > H + 80) loseBoat(b, index);
+    }
+  }
+
+  function update(dt) {
+    if (game.mode !== "playing") return;
+    updateAmbient(dt);
+    game.elapsed += dt;
+    game.timeLeft = Math.max(0, GAME_SECONDS - game.elapsed);
+    updateTimer();
+    updateBattery();
+    game.hornTimer -= dt;
+    if (game.hornTimer <= 0) {
+      game.hornTimer = 24 + Math.random() * 10;
+      Sound.foghorn();
+    }
+    game.waveTimer -= dt;
+    if (game.waveTimer <= 0) {
+      game.waveTimer = 7 + Math.random() * 5;
+      Sound.wave();
+    }
+    var canWide = game.battery > 0;
+    game.wide = canWide && (mouseWide || buttonWide || keyWide);
+    var drain = 0.28 + (game.wide ? 1.35 : 0);
+    game.battery = Math.max(0, game.battery - drain * dt);
+    var target = game.battery <= 0 ? 0.045 : game.wide ? 0.165 : 0.055;
+    game.beamW += (target - game.beamW) * Math.min(1, dt * 6);
+
+    while (game.spawned < game.spawns.length && game.elapsed >= game.spawns[game.spawned]) {
+      spawnBoat();
+      game.spawned += 1;
+    }
+
+    for (var i = game.boats.length - 1; i >= 0; i--) {
+      updateBoat(game.boats[i], dt, i);
+    }
+
+    var boatCount = game.boats.length;
+    var boatPan = 0;
+    if (boatCount) {
+      var sumX = 0;
+      for (var bi = 0; bi < game.boats.length; bi++) sumX += game.boats[bi].x;
+      boatPan = clamp((sumX / boatCount / W) * 2 - 1, -1, 1);
+    }
+    Sound.updateTrawlers(boatCount, boatPan);
+
+    for (var p = game.particles.length - 1; p >= 0; p--) {
+      var part = game.particles[p];
+      part.life -= dt;
+      if (part.life <= 0) {
+        game.particles.splice(p, 1);
+        continue;
+      }
+      part.x += part.vx * dt;
+      part.y += part.vy * dt;
+      part.vy += 14 * dt;
+      part.vx *= 0.99;
+    }
+
+    for (var ex = game.explosions.length - 1; ex >= 0; ex--) {
+      var boom = game.explosions[ex];
+      boom.life -= dt;
+      if (boom.life <= 0) game.explosions.splice(ex, 1);
+    }
+
+    game.shake = Math.max(0, game.shake - dt * 22);
+
+    if (game.timeLeft <= 0) {
+      endGame("dawn");
+      return;
+    }
+    if (game.resolved >= TOTAL_BOATS && game.spawned >= game.spawns.length) {
+      game.endTimer += dt;
+      if (game.endTimer > 1.4) endGame("all");
+    }
+  }
+
+  function ambient(dt) {
+    ambientT += dt;
+    game.aim = -0.28 + Math.sin(ambientT * 0.24) * 0.5;
+    game.beamW = 0.055 + Math.sin(ambientT * 0.5) * 0.012;
+    updateAmbient(dt);
+  }
+
+  function updateBattery() {
+    batteryFill.style.width = Math.max(0, Math.min(100, game.battery)) + "%";
+    batteryValue.textContent = Math.round(game.battery) + "%";
+    batteryEl.classList.toggle("low", game.battery <= 20);
+  }
+
+  function updateTimer() {
+    var t = Math.max(0, game.timeLeft);
+    var m = Math.floor(t / 60);
+    var sec = Math.floor(t % 60);
+    timerValue.textContent = m + ":" + (sec < 10 ? "0" : "") + sec;
+    timerFill.style.transform = "scaleX(" + (t / GAME_SECONDS) + ")";
+    timerEl.classList.toggle("low", t <= 30);
+  }
+
+  function resetGame() {
+    game.mode = "playing";
+    game.elapsed = 0;
+    game.timeLeft = GAME_SECONDS;
+    game.battery = 100;
+    game.aim = -0.35;
+    game.beamW = 0.055;
+    game.wide = false;
+    game.saved = 0;
+    game.lost = 0;
+    game.resolved = 0;
+    game.spawned = 0;
+    game.boats = [];
+    game.particles = [];
+    game.explosions = [];
+    game.shake = 0;
+    ambientTrawlers = [];
+    game.ambientTimer = 5;
+    game.endTimer = 0;
+    game.endReason = "";
+    game.hornTimer = 12;
+    game.waveTimer = 6;
+    updateTimer();
+    updateBattery();
+    Sound.updateTrawlers(0, 0);
+    mouseWide = false;
+    buttonWide = false;
+    keyWide = false;
+    wideBtn.classList.remove("held");
+    startEl.hidden = true;
+    endEl.hidden = true;
+    endEl.classList.remove("has-reward");
+    fishReward.hidden = true;
+    codexEl.hidden = true;
+    pauseEl.hidden = true;
+    settingsEl.hidden = true;
+    pausedByButton = false;
+    settingsReturnMode = null;
+    stopFireworks();
+    document.body.classList.add("playing");
+    last = performance.now();
+  }
+
+  function startGame() {
+    Sound.init();
+    Sound.horn();
+    resetGame();
+    Sound.startMusic();
+  }
+
+  function loadFishCollection() {
+    try {
+      var raw = localStorage.getItem(FISH_KEY);
+      if (!raw) return {};
+      var data = JSON.parse(raw);
+      return data && typeof data === "object" ? data : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveFishCollection(counts) {
+    try { localStorage.setItem(FISH_KEY, JSON.stringify(counts)); } catch (e) { /* stockage indisponible */ }
+  }
+
+  function fishTotal(counts) {
+    var total = 0;
+    for (var i = 0; i < FISH_TYPES.length; i++) if (counts[FISH_TYPES[i].id]) total++;
+    return total;
+  }
+
+  function updateFishCount(counts) {
+    counts = counts || loadFishCollection();
+    var total = fishTotal(counts);
+    for (var i = 0; i < fishCountEls.length; i++) fishCountEls[i].textContent = total + "/" + FISH_TYPES.length;
+  }
+
+  function fishSvg(fish, size, locked) {
+    var body = locked ? "#1a2a33" : fish.color;
+    var accent = locked ? "#243b45" : fish.accent;
+    return '<svg viewBox="0 0 64 40" width="' + size + '" height="' + Math.round(size * 0.625) + '" aria-hidden="true">' +
+      '<path d="M9 20 C16 8 36 6 49 20 C36 34 16 32 9 20Z" fill="' + body + '" stroke="rgba(232,226,212,.28)" stroke-width="1"/>' +
+      '<path d="M49 20 L62 11 L58 20 L62 29Z" fill="' + accent + '"/>' +
+      '<path d="M23 12 Q29 20 23 28" fill="none" stroke="' + accent + '" stroke-width="1.5" opacity=".85"/>' +
+      '<circle cx="18" cy="17" r="2" fill="#071018"/>' +
+      '<circle cx="18.8" cy="16.4" r=".55" fill="#e8e2d4"/>' +
+      (locked ? '<text x="32" y="25" text-anchor="middle" font-size="13" fill="#e8e2d4" opacity=".55">?</text>' : '') +
+      '</svg>';
+  }
+
+  function renderFishReward(fish, counts, isNew) {
+    var total = fishTotal(counts);
+    var count = counts[fish.id] || 1;
+    var note = total >= FISH_TYPES.length
+      ? "Complete collection · 6/6"
+      : isNew
+        ? "New fish · " + total + "/6"
+        : "Already in your collection · x" + count;
+    fishReward.hidden = false;
+    endEl.classList.add("has-reward");
+    fishReward.innerHTML =
+      '<p class="reward-label">Rare fish</p>' +
+      '<div class="reward-card">' +
+        '<div class="reward-icon">' + fishSvg(fish, 58, false) + '</div>' +
+        '<div><b>' + fish.name + '</b><span>Rare' + (count > 1 ? " · x" + count : "") + '</span><p>' + fish.desc + '</p></div>' +
+      '</div>' +
+      '<p class="reward-note">' + note + '</p>';
+  }
+
+  function awardFish() {
+    var counts = loadFishCollection();
+    var missing = [];
+    for (var i = 0; i < FISH_TYPES.length; i++) if (!counts[FISH_TYPES[i].id]) missing.push(FISH_TYPES[i]);
+    var fish = missing.length
+      ? missing[Math.floor(Math.random() * missing.length)]
+      : FISH_TYPES[Math.floor(Math.random() * FISH_TYPES.length)];
+    var isNew = !counts[fish.id];
+    counts[fish.id] = (counts[fish.id] || 0) + 1;
+    saveFishCollection(counts);
+    updateFishCount(counts);
+    renderFishReward(fish, counts, isNew);
+  }
+
+  function closeCodex() {
+    codexEl.hidden = true;
+    if (codexReturnMode === "playing") {
+      game.mode = "playing";
+      last = performance.now();
+    }
+    codexReturnMode = null;
+  }
+
+  function openCodex(kind) {
+    if (game.mode === "playing") {
+      codexReturnMode = "playing";
+      game.mode = "paused";
+    }
+    codexStoryBtn.classList.toggle("active", kind === "story");
+    codexFishBtn.classList.toggle("active", kind !== "story");
+    if (kind === "story") {
+      codexKicker.textContent = "The Last Watch";
+      codexTitle.textContent = "The story";
+      codexBody.innerHTML =
+        '<p>Every night, the fog swallows the harbor. The trawlers come home one by one, guided by the last lamp still burning. You keep the watch: one battery, one beam, and six crews counting on you.</p>' +
+        '<p>The sea does not always give back the same catch. When dawn rises, it sometimes leaves a rare fish on the dock — a memory of those who did not return, or a gift from those who passed through.</p>' +
+        '<p>You cannot save the whole night. But you can choose what the harbor will not forget.</p>';
+    } else {
+      var counts = loadFishCollection();
+      var html = '<div class="fish-grid">';
+      for (var i = 0; i < FISH_TYPES.length; i++) {
+        var f = FISH_TYPES[i];
+        var caught = counts[f.id] || 0;
+        html += '<div class="fish-card ' + (caught ? "" : "locked") + '">' +
+          fishSvg(f, 64, !caught) +
+          '<b>' + (caught ? f.name : "???") + '</b>' +
+          '<span>' + (caught ? "Rare · x" + caught : "Not caught") + '</span>' +
+          '<p>' + (caught ? f.desc : "Keep saving the harbor to discover it.") + '</p>' +
+        '</div>';
+      }
+      html += '</div>';
+      codexKicker.textContent = "The logbook";
+      codexTitle.textContent = "Rare fish";
+      codexBody.innerHTML = html;
+    }
+    codexEl.hidden = false;
+    var inner = codexEl.querySelector(".codex-inner");
+    if (inner) inner.scrollTop = 0;
+  }
+
+  function loadAudioSettings() {
+    try {
+      var raw = localStorage.getItem(AUDIO_KEY);
+      if (!raw) return { music: 1, sfx: 1 };
+      var data = JSON.parse(raw);
+      var m = Number(data && data.music);
+      var f = Number(data && data.sfx);
+      return {
+        music: isFinite(m) ? clamp(m, 0, 1) : 1,
+        sfx: isFinite(f) ? clamp(f, 0, 1) : 1
+      };
+    } catch (e) {
+      return { music: 1, sfx: 1 };
+    }
+  }
+
+  function saveAudioSettings() {
+    try {
+      localStorage.setItem(AUDIO_KEY, JSON.stringify({ music: Sound.musicVolume, sfx: Sound.sfxVolume }));
+    } catch (e) { /* stockage indisponible */ }
+  }
+
+  function syncAudioControls() {
+    var m = Math.round(Sound.musicVolume * 100);
+    var f = Math.round(Sound.sfxVolume * 100);
+    musicRange.value = m;
+    sfxRange.value = f;
+    musicValue.textContent = m + "%";
+    sfxValue.textContent = f + "%";
+  }
+
+  function pauseGame() {
+    if (game.mode !== "playing") return;
+    game.mode = "paused";
+    pausedByButton = true;
+    pauseEl.hidden = false;
+  }
+
+  function resumeGame() {
+    if (game.mode !== "paused") return;
+    game.mode = "playing";
+    pausedByButton = false;
+    pauseEl.hidden = true;
+    last = performance.now();
+  }
+
+  function togglePause() {
+    if (game.mode === "playing") pauseGame();
+    else if (game.mode === "paused" && pausedByButton) resumeGame();
+  }
+
+  function openSettings() {
+    if (game.mode === "playing") {
+      settingsReturnMode = "playing";
+      game.mode = "paused";
+    }
+    settingsEl.hidden = false;
+    syncAudioControls();
+  }
+
+  function closeSettings() {
+    settingsEl.hidden = true;
+    if (settingsReturnMode === "playing") {
+      game.mode = "playing";
+      last = performance.now();
+    }
+    settingsReturnMode = null;
+  }
+
+  var rotated = false;
+  function toggleOrientation() {
+    rotated = !rotated;
+    document.body.classList.toggle("rotated", rotated);
+    try {
+      if (rotated && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+        var request = document.documentElement.requestFullscreen();
+        if (request && request.catch) request.catch(function () {});
+      } else if (!rotated && document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    } catch (e) { /* plein écran indisponible */ }
+    setTimeout(resize, 80);
+  }
+
+  function endGame(reason) {
+    if (game.mode !== "playing") return;
+    game.mode = "ended";
+    game.endReason = reason;
+    game.wide = false;
+    mouseWide = false;
+    buttonWide = false;
+    keyWide = false;
+    wideBtn.classList.remove("held");
+    document.body.classList.remove("playing");
+    Sound.updateTrawlers(0, 0);
+    Sound.stopMusic();
+    pauseEl.hidden = true;
+    settingsEl.hidden = true;
+    pausedByButton = false;
+    settingsReturnMode = null;
+
+    var saved = game.saved;
+    if (saved === TOTAL_BOATS) {
+      endKicker.textContent = "Dawn";
+      endTitle.textContent = "The whole harbor is light";
+    } else if (saved >= 4) {
+      endKicker.textContent = "Dawn";
+      endTitle.textContent = "The lighthouse holds";
+    } else if (saved >= 2) {
+      endKicker.textContent = "Dawn";
+      endTitle.textContent = "A few lights";
+    } else {
+      endKicker.textContent = "The night";
+      endTitle.textContent = "The lighthouse goes dark";
+    }
+    endScore.textContent = String(saved);
+    endEl.hidden = false;
+    endEl.classList.remove("has-reward");
+    fishReward.hidden = true;
+    if (saved >= 4) {
+      awardFish();
+      startFireworks(saved === TOTAL_BOATS);
+      Sound.bell();
+    } else {
+      stopFireworks();
+      Sound.thud();
+    }
+  }
+
+  function startFireworks(big) {
+    fwCanvas.width = Math.round(W * DPR);
+    fwCanvas.height = Math.round(H * DPR);
+    fwCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fwParticles = [];
+    fwFlashes = [];
+    fwActive = true;
+    fwBig = !!big;
+    fwEndAt = performance.now() + (fwBig ? 8500 : 6500);
+    fwBurstTimer = fwBig ? 0.35 : 0.55;
+    fwLast = performance.now();
+    var firstCount = fwBig ? 85 : 60;
+    spawnFirework(rand(W * 0.12, W * 0.3), rand(H * 0.16, H * 0.4), firstCount);
+    spawnFirework(rand(W * 0.7, W * 0.88), rand(H * 0.16, H * 0.4), firstCount);
+    if (!fwRaf) fwRaf = requestAnimationFrame(stepFireworks);
+  }
+
+  function stopFireworks() {
+    fwActive = false;
+    fwParticles = [];
+    fwFlashes = [];
+    if (fwRaf) {
+      cancelAnimationFrame(fwRaf);
+      fwRaf = 0;
+    }
+    if (fwCtx) fwCtx.clearRect(0, 0, W, H);
+  }
+
+  function spawnFirework(x, y, count) {
+    var palette = [C.amber, C.paper, "#ffb347", "#ff7a59", "#8fe0d8"];
+    for (var i = 0; i < count; i++) {
+      var angle = rand(0, Math.PI * 2);
+      var speed = rand(55, fwBig ? 300 : 230);
+      var life = rand(1.2, 2.2);
+      fwParticles.push({
+        x: x,
+        y: y,
+        px: x,
+        py: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: life,
+        max: life,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        size: rand(1, 2.6)
+      });
+    }
+    fwFlashes.push({ x: x, y: y, life: 0.35, max: 0.35 });
+    Sound.firework();
+  }
+
+  function stepFireworks(now) {
+    if (!fwActive) {
+      fwRaf = 0;
+      return;
+    }
+    var dt = Math.min(0.05, (now - fwLast) / 1000 || 0.016);
+    fwLast = now;
+    fwBurstTimer -= dt;
+    if (now < fwEndAt && fwBurstTimer <= 0) {
+      fwBurstTimer = fwBig ? 0.35 + Math.random() * 0.3 : 0.5 + Math.random() * 0.35;
+      spawnFirework(rand(W * 0.12, W * 0.88), rand(H * 0.12, H * 0.5), fwBig ? 85 : 60);
+    }
+
+    fwCtx.clearRect(0, 0, W, H);
+    fwCtx.save();
+    fwCtx.globalCompositeOperation = "lighter";
+    for (var f = fwFlashes.length - 1; f >= 0; f--) {
+      var fl = fwFlashes[f];
+      fl.life -= dt;
+      if (fl.life <= 0) {
+        fwFlashes.splice(f, 1);
+        continue;
+      }
+      var fa = fl.life / fl.max;
+      var fg = fwCtx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, 70);
+      fg.addColorStop(0, "rgba(255,246,215," + (fa * 0.4) + ")");
+      fg.addColorStop(0.4, "rgba(255,180,90," + (fa * 0.16) + ")");
+      fg.addColorStop(1, "rgba(255,180,90,0)");
+      fwCtx.fillStyle = fg;
+      fwCtx.beginPath();
+      fwCtx.arc(fl.x, fl.y, 70, 0, Math.PI * 2);
+      fwCtx.fill();
+    }
+    for (var i = fwParticles.length - 1; i >= 0; i--) {
+      var p = fwParticles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        fwParticles.splice(i, 1);
+        continue;
+      }
+      p.px = p.x;
+      p.py = p.y;
+      p.vy += 45 * dt;
+      p.vx *= 0.985;
+      p.vy *= 0.985;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      fwCtx.globalAlpha = Math.max(0, p.life / p.max);
+      fwCtx.strokeStyle = p.color;
+      fwCtx.lineWidth = p.size;
+      fwCtx.beginPath();
+      fwCtx.moveTo(p.px, p.py);
+      fwCtx.lineTo(p.x, p.y);
+      fwCtx.stroke();
+    }
+    fwCtx.restore();
+
+    if (now < fwEndAt || fwParticles.length || fwFlashes.length) {
+      fwRaf = requestAnimationFrame(stepFireworks);
+    } else {
+      fwActive = false;
+      fwRaf = 0;
+      fwCtx.clearRect(0, 0, W, H);
+    }
+  }
+
+  /* --------------------------------------------------------------- audio */
+  var Sound = {
+    ctx: null,
+    master: null,
+    muted: false,
+    musicGain: null,
+    sfxGain: null,
+    musicTimer: null,
+    musicOn: false,
+    musicStep: 0,
+    musicVolume: 1,
+    sfxVolume: 1,
+    init: function () {
+      if (this.ctx) {
+        if (this.ctx.state === "suspended") this.ctx.resume();
+        return;
+      }
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.9;
+        this.master.connect(this.ctx.destination);
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = this.sfxVolume;
+        this.sfxGain.connect(this.master);
+
+        var len = Math.floor(this.ctx.sampleRate * 2);
+        var buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        this.noiseBuffer = buffer;
+        var data = buffer.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+        var src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+        var filter = this.ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 380;
+        var seaGain = this.ctx.createGain();
+        seaGain.gain.value = 0.065;
+        src.connect(filter);
+        filter.connect(seaGain);
+        seaGain.connect(this.sfxGain);
+        src.start();
+
+        var seaLfo = this.ctx.createOscillator();
+        seaLfo.type = "sine";
+        seaLfo.frequency.value = 0.085;
+        var seaLfoGain = this.ctx.createGain();
+        seaLfoGain.gain.value = 0.028;
+        seaLfo.connect(seaLfoGain);
+        seaLfoGain.connect(seaGain.gain);
+        seaLfo.start();
+
+        var filterLfo = this.ctx.createOscillator();
+        filterLfo.type = "sine";
+        filterLfo.frequency.value = 0.06;
+        var filterLfoGain = this.ctx.createGain();
+        filterLfoGain.gain.value = 170;
+        filterLfo.connect(filterLfoGain);
+        filterLfoGain.connect(filter.frequency);
+        filterLfo.start();
+
+        var drone = this.ctx.createOscillator();
+        drone.type = "sine";
+        drone.frequency.value = 55;
+        var droneGain = this.ctx.createGain();
+        droneGain.gain.value = 0.012;
+        drone.connect(droneGain);
+        droneGain.connect(this.sfxGain);
+        drone.start();
+
+        var trawlerFilter = this.ctx.createBiquadFilter();
+        trawlerFilter.type = "lowpass";
+        trawlerFilter.frequency.value = 1200;
+        var trawlerChug = this.ctx.createGain();
+        trawlerChug.gain.value = 0.55;
+        var trawlerGain = this.ctx.createGain();
+        trawlerGain.gain.value = 0;
+        var trawlerPan = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+        if (trawlerPan) trawlerPan.pan.value = 0;
+
+        var eng1 = this.ctx.createOscillator();
+        eng1.type = "sawtooth";
+        eng1.frequency.value = 82;
+        var eng1Gain = this.ctx.createGain();
+        eng1Gain.gain.value = 0.24;
+        eng1.connect(eng1Gain);
+        eng1Gain.connect(trawlerFilter);
+
+        var eng2 = this.ctx.createOscillator();
+        eng2.type = "square";
+        eng2.frequency.value = 164;
+        var eng2Gain = this.ctx.createGain();
+        eng2Gain.gain.value = 0.11;
+        eng2.connect(eng2Gain);
+        eng2Gain.connect(trawlerFilter);
+
+        var eng3 = this.ctx.createOscillator();
+        eng3.type = "triangle";
+        eng3.frequency.value = 246;
+        var eng3Gain = this.ctx.createGain();
+        eng3Gain.gain.value = 0.05;
+        eng3.connect(eng3Gain);
+        eng3Gain.connect(trawlerFilter);
+
+        var engNoise = this.ctx.createBufferSource();
+        engNoise.buffer = this.noiseBuffer;
+        engNoise.loop = true;
+        var noiseFilter = this.ctx.createBiquadFilter();
+        noiseFilter.type = "bandpass";
+        noiseFilter.frequency.value = 480;
+        noiseFilter.Q.value = 0.8;
+        var noiseGain = this.ctx.createGain();
+        noiseGain.gain.value = 0.16;
+        engNoise.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(trawlerChug);
+
+        var chugLfo = this.ctx.createOscillator();
+        chugLfo.type = "sine";
+        chugLfo.frequency.value = 7.2;
+        var chugGain = this.ctx.createGain();
+        chugGain.gain.value = 0.35;
+        chugLfo.connect(chugGain);
+        chugGain.connect(trawlerChug.gain);
+
+        trawlerFilter.connect(trawlerChug);
+        trawlerChug.connect(trawlerGain);
+        if (trawlerPan) {
+          trawlerGain.connect(trawlerPan);
+          trawlerPan.connect(this.sfxGain);
+        } else {
+          trawlerGain.connect(this.sfxGain);
+        }
+        eng1.start();
+        eng2.start();
+        eng3.start();
+        engNoise.start();
+        chugLfo.start();
+        this.trawlerGain = trawlerGain;
+        this.trawlerPan = trawlerPan;
+      } catch (e) {
+        this.ctx = null;
+      }
+    },
+    startMusic: function () {
+      if (!this.ctx) return;
+      if (!this.musicGain) {
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = 0;
+        this.musicGain.connect(this.master);
+      }
+      this.musicOn = true;
+      this.musicStep = 0;
+      var now = this.ctx.currentTime;
+      this.musicGain.gain.cancelScheduledValues(now);
+      this.musicGain.gain.setTargetAtTime(1.0 * this.musicVolume, now, 0.6);
+      if (this.musicTimer) clearInterval(this.musicTimer);
+      var self = this;
+      this.scheduleMusic();
+      this.musicTimer = setInterval(function () { self.scheduleMusic(); }, 950);
+    },
+    stopMusic: function () {
+      this.musicOn = false;
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+      if (this.musicGain && this.ctx) {
+        this.musicGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
+      }
+    },
+    setMusicVolume: function (v) {
+      this.musicVolume = clamp(v, 0, 1);
+      if (this.musicGain && this.ctx) {
+        this.musicGain.gain.setTargetAtTime(1.0 * this.musicVolume, this.ctx.currentTime, 0.2);
+      }
+    },
+    setSfxVolume: function (v) {
+      this.sfxVolume = clamp(v, 0, 1);
+      if (this.sfxGain && this.ctx) {
+        this.sfxGain.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.2);
+      }
+    },
+    scheduleMusic: function () {
+      if (!this.ctx || !this.musicOn) return;
+      var chords = [
+        [146.83, 174.61, 220.00],
+        [116.54, 146.83, 174.61],
+        [174.61, 220.00, 261.63],
+        [130.81, 164.81, 196.00]
+      ];
+      var step = this.musicStep++;
+      var chord = chords[Math.floor(step / 4) % chords.length];
+      if (step % 4 === 0) {
+        for (var i = 0; i < 3; i++) this.musicTone(chord[i], 4.8, "sine", 0.055);
+        this.musicTone(chord[0] / 2, 4.2, "sine", 0.045);
+      }
+      var arp = [chord[0] * 2, chord[1] * 2, chord[2] * 2, chord[1] * 2];
+      this.musicTone(arp[step % 4], 1.6, "triangle", 0.03);
+      if (step % 8 === 4) this.musicTone(chord[2] * 4, 2.0, "sine", 0.012);
+    },
+    musicTone: function (freq, dur, type, vol) {
+      if (!this.ctx || !this.musicGain || this.muted) return;
+      var now = this.ctx.currentTime;
+      var osc = this.ctx.createOscillator();
+      var gain = this.ctx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + Math.min(0.5, dur * 0.25));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.musicGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+    },
+    firework: function () {
+      if (!this.ctx || this.muted) return;
+      var now = this.ctx.currentTime;
+      var osc = this.ctx.createOscillator();
+      var gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1400, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.35);
+      gain.gain.setValueAtTime(0.018, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.5);
+      if (this.noiseBuffer) {
+        var src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        var filter = this.ctx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = 700;
+        var ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.055, now);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        src.connect(filter);
+        filter.connect(ng);
+        ng.connect(this.sfxGain);
+        src.start(now, Math.random() * 1.5);
+        src.stop(now + 0.3);
+      }
+    },
+    tone: function (freq, dur, type, vol) {
+      if (!this.ctx || this.muted) return;
+      var now = this.ctx.currentTime;
+      var osc = this.ctx.createOscillator();
+      var gain = this.ctx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol || 0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+    },
+    bell: function () {
+      this.tone(880, 0.9, "sine", 0.12);
+      this.tone(1320, 0.7, "sine", 0.045);
+    },
+    thud: function () {
+      this.tone(72, 0.5, "sine", 0.16);
+      this.tone(110, 0.28, "triangle", 0.05);
+    },
+    boom: function (pan) {
+      if (!this.ctx || this.muted) return;
+      var now = this.ctx.currentTime;
+      var osc = this.ctx.createOscillator();
+      var gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(96, now);
+      osc.frequency.exponentialRampToValueAtTime(28, now + 0.75);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+      osc.connect(gain);
+      var panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      if (panner) {
+        panner.pan.value = clamp(pan || 0, -1, 1);
+        gain.connect(panner);
+        panner.connect(this.sfxGain);
+      } else {
+        gain.connect(this.sfxGain);
+      }
+      osc.start(now);
+      osc.stop(now + 1.2);
+
+      if (this.noiseBuffer) {
+        var src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        src.loop = false;
+        var filter = this.ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1200, now);
+        filter.frequency.exponentialRampToValueAtTime(120, now + 0.7);
+        var ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.16, now);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+        src.connect(filter);
+        filter.connect(ng);
+        if (panner) ng.connect(panner);
+        else ng.connect(this.sfxGain);
+        src.start(now, Math.random() * 0.8);
+        src.stop(now + 0.9);
+      }
+    },
+    horn: function () {
+      this.tone(110, 1.2, "triangle", 0.1);
+      this.tone(82, 1.4, "sine", 0.06);
+    },
+    distantHorn: function (pan) {
+      if (!this.ctx || this.muted) return;
+      var now = this.ctx.currentTime;
+      var osc = this.ctx.createOscillator();
+      var gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(132, now);
+      osc.frequency.exponentialRampToValueAtTime(94, now + 1.1);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.022, now + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+      osc.connect(gain);
+      var panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      if (panner) {
+        panner.pan.value = clamp(pan || 0, -1, 1);
+        gain.connect(panner);
+        panner.connect(this.sfxGain);
+      } else {
+        gain.connect(this.sfxGain);
+      }
+      osc.start(now);
+      osc.stop(now + 1.6);
+    },
+    foghorn: function () {
+      this.tone(72, 2.2, "sine", 0.04);
+      this.tone(108, 1.8, "triangle", 0.025);
+    },
+    wave: function () {
+      if (!this.ctx || this.muted || !this.noiseBuffer) return;
+      var now = this.ctx.currentTime;
+      var src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
+      var filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 640;
+      var gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.05, now + 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain);
+      src.start(now);
+      src.stop(now + 1.7);
+    },
+    updateTrawlers: function (count, pan) {
+      if (!this.ctx || !this.trawlerGain) return;
+      var now = this.ctx.currentTime;
+      var target = count ? Math.min(0.15, 0.06 + count * 0.018) : 0;
+      this.trawlerGain.gain.setTargetAtTime(target, now, 0.25);
+      if (this.trawlerPan) {
+        this.trawlerPan.pan.setTargetAtTime(clamp(pan, -1, 1), now, 0.25);
+      }
+    },
+    ping: function (pan, vol) {
+      if (!this.ctx || this.muted) return;
+      var now = this.ctx.currentTime;
+      var osc = this.ctx.createOscillator();
+      var gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 740;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.03, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+      var panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      if (panner) {
+        panner.pan.value = clamp(pan || 0, -1, 1);
+        osc.connect(gain);
+        gain.connect(panner);
+        panner.connect(this.sfxGain);
+      } else {
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+      }
+      osc.start(now);
+      osc.stop(now + 0.75);
+    },
+    boatHorn: function (pan) {
+      if (!this.ctx || this.muted) return;
+      var now = this.ctx.currentTime;
+      var osc = this.ctx.createOscillator();
+      var gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(105, now + 1.1);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.06, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+      var panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      if (panner) {
+        panner.pan.value = clamp(pan || 0, -1, 1);
+        osc.connect(gain);
+        gain.connect(panner);
+        panner.connect(this.sfxGain);
+      } else {
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+      }
+      osc.start(now);
+      osc.stop(now + 1.25);
+    },
+    toggle: function () {
+      this.muted = !this.muted;
+      if (this.master) this.master.gain.value = this.muted ? 0 : 0.9;
+      muteBtn.classList.toggle("off", this.muted);
+      muteBtn.setAttribute("aria-pressed", this.muted ? "true" : "false");
+      muteBtn.setAttribute("aria-label", this.muted ? "Unmute" : "Mute sound");
+    }
+  };
+
+  /* ---------------------------------------------------------------- draw */
+  function drawSky(t) {
+    var progress = game.mode === "playing" ? 1 - game.timeLeft / GAME_SECONDS : 0;
+    var sky = ctx.createLinearGradient(0, 0, 0, horizon + 20);
+    sky.addColorStop(0, "#03060c");
+    sky.addColorStop(0.65, "#07111a");
+    sky.addColorStop(1, "#0b1a26");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, horizon + 20);
+
+    if (progress > 0.78) {
+      var dawn = ctx.createRadialGradient(harbor.x, horizon, 10, harbor.x, horizon, W * 0.7);
+      dawn.addColorStop(0, "rgba(242,200,121," + (0.14 * (progress - 0.78) / 0.22) + ")");
+      dawn.addColorStop(1, "rgba(242,200,121,0)");
+      ctx.fillStyle = dawn;
+      ctx.fillRect(0, 0, W, horizon + 20);
+    }
+
+    ctx.save();
+    for (var i = 0; i < skyStars.length; i++) {
+      var st = skyStars[i];
+      var tw = 0.7 + 0.3 * Math.sin(t * 1.4 + i);
+      ctx.globalAlpha = st.a * tw;
+      ctx.fillStyle = C.paper;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    for (var s = 0; s < scoreStars.length; s++) {
+      var star = scoreStars[s];
+      var out = s < game.lost;
+      ctx.save();
+      ctx.globalAlpha = out ? 0.08 : 0.7;
+      ctx.fillStyle = out ? "#41505a" : C.paper;
+      ctx.shadowColor = out ? "transparent" : "rgba(232,226,212,.55)";
+      ctx.shadowBlur = out ? 0 : 10;
+      drawStar(star.x, star.y, star.r * (out ? 0.8 : 1.4));
+      ctx.restore();
+    }
+
+    var my = moon.y + (H * 0.24) * progress;
+    var glow = ctx.createRadialGradient(moon.x, my, 2, moon.x, my, Math.max(50, W * 0.09));
+    glow.addColorStop(0, "rgba(232,226,212,.16)");
+    glow.addColorStop(1, "rgba(232,226,212,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(moon.x, my, Math.max(50, W * 0.09), 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#d9d3c3";
+    ctx.beginPath();
+    ctx.arc(moon.x, my, Math.max(8, W * 0.011), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(6,10,18,.13)";
+    ctx.beginPath();
+    ctx.arc(moon.x - 3, my - 2, Math.max(2, W * 0.0035), 0, Math.PI * 2);
+    ctx.arc(moon.x + 4, my + 3, Math.max(1.4, W * 0.0022), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawStar(x, y, r) {
+    ctx.beginPath();
+    for (var i = 0; i < 8; i++) {
+      var a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      var rr = i % 2 === 0 ? r : r * 0.28;
+      var px = x + Math.cos(a) * rr;
+      var py = y + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function updateAmbient(dt) {
+    game.ambientTimer -= dt;
+    if (game.ambientTimer <= 0) {
+      game.ambientTimer = 7 + Math.random() * 12;
+      spawnAmbient();
+    }
+    for (var i = ambientTrawlers.length - 1; i >= 0; i--) {
+      var a = ambientTrawlers[i];
+      a.x += a.dir * a.speed * dt;
+      if ((a.dir > 0 && a.x > W + 90) || (a.dir < 0 && a.x < -90)) ambientTrawlers.splice(i, 1);
+    }
+  }
+
+  function spawnAmbient() {
+    var dir = Math.random() < 0.5 ? 1 : -1;
+    ambientTrawlers.push({
+      x: dir > 0 ? -70 : W + 70,
+      y: horizon + 10 + Math.random() * 40,
+      dir: dir,
+      speed: (24 + Math.random() * 24) * scale(),
+      size: rand(0.9, 1.35)
+    });
+    Sound.distantHorn(dir > 0 ? -1 : 1);
+  }
+
+  function drawAmbientTrawlers(t) {
+    for (var i = 0; i < ambientTrawlers.length; i++) {
+      var a = ambientTrawlers[i];
+      var s = a.size * clamp(W / 1200, 0.7, 1.2);
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.scale(a.dir, 1);
+      ctx.globalAlpha = 0.68;
+      ctx.strokeStyle = "rgba(170,215,220,.13)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-10 * s, 3 * s);
+      ctx.quadraticCurveTo(-24 * s, 5 * s, -36 * s, 4 * s);
+      ctx.stroke();
+      ctx.fillStyle = "#02070b";
+      ctx.beginPath();
+      ctx.moveTo(-12 * s, 3 * s);
+      ctx.lineTo(12 * s, 3 * s);
+      ctx.lineTo(8 * s, -2 * s);
+      ctx.lineTo(-8 * s, -2 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#050d12";
+      ctx.fillRect(-2 * s, -7 * s, 7 * s, 5 * s);
+      ctx.strokeStyle = "rgba(232,226,212,.3)";
+      ctx.beginPath();
+      ctx.moveTo(2 * s, -7 * s);
+      ctx.lineTo(2 * s, -15 * s);
+      ctx.stroke();
+      ctx.fillStyle = C.amber;
+      ctx.beginPath();
+      ctx.arc(2 * s, -15 * s, 1.5 * s, 0, Math.PI * 2);
+      ctx.fill();
+      var g = ctx.createRadialGradient(2 * s, -15 * s, 0, 2 * s, -15 * s, 13 * s);
+      g.addColorStop(0, "rgba(242,200,121,.28)");
+      g.addColorStop(1, "rgba(242,200,121,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(2 * s, -15 * s, 13 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawSea(t) {
+    var sea = ctx.createLinearGradient(0, horizon, 0, H);
+    sea.addColorStop(0, "#0d2431");
+    sea.addColorStop(0.4, "#0a1c27");
+    sea.addColorStop(1, "#040a10");
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, horizon, W, H - horizon);
+
+    var haze = ctx.createLinearGradient(0, horizon - H * 0.05, 0, horizon + H * 0.12);
+    haze.addColorStop(0, "rgba(54,105,122,0)");
+    haze.addColorStop(0.5, "rgba(54,105,122,.11)");
+    haze.addColorStop(1, "rgba(54,105,122,0)");
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, horizon - H * 0.05, W, H * 0.17);
+
+    ctx.save();
+    ctx.globalAlpha = 0.62;
+    ctx.fillStyle = "#07131b";
+    ctx.beginPath();
+    ctx.moveTo(0, horizon + 8);
+    ctx.lineTo(W * 0.1, horizon - 1);
+    ctx.lineTo(W * 0.18, horizon + 5);
+    ctx.lineTo(W * 0.31, horizon + 1);
+    ctx.lineTo(W * 0.43, horizon + 6);
+    ctx.lineTo(W * 0.58, horizon + 3);
+    ctx.lineTo(W * 0.72, horizon + 7);
+    ctx.lineTo(W * 0.84, horizon + 2);
+    ctx.lineTo(W, horizon + 6);
+    ctx.lineTo(W, horizon + 11);
+    ctx.lineTo(0, horizon + 11);
+    ctx.closePath();
+    ctx.fill();
+    for (var h = 0; h < 4; h++) {
+      var hx = W * (0.2 + h * 0.16);
+      ctx.globalAlpha = 0.25 + 0.1 * Math.sin(t + h);
+      ctx.fillStyle = C.amber;
+      ctx.fillRect(hx, horizon + 4, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = 0.14;
+    ctx.strokeStyle = "#7b9aac";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, horizon);
+    ctx.lineTo(W, horizon);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var m = 0; m < 28; m++) {
+      var mp = m / 27;
+      var my = horizon + mp * (H - horizon) * 0.94;
+      var spread = W * (0.012 + mp * 0.055);
+      var mx = moon.x + Math.sin(t * 1.15 + m * 1.7 + mp * 5) * spread * 0.45;
+      ctx.globalAlpha = 0.13 * (1 - mp * 0.45);
+      ctx.fillStyle = C.paper;
+      ctx.beginPath();
+      ctx.ellipse(mx, my, W * (0.002 + mp * 0.008), 0.7 + mp * 2.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (var lr = 0; lr < 16; lr++) {
+      var lp = lr / 15;
+      var ly = horizon + lp * (H - horizon) * 0.82;
+      var lx = lamp.x + Math.sin(t * 0.8 + lr) * W * 0.006;
+      ctx.globalAlpha = 0.05 * (1 - lp * 0.55);
+      ctx.fillStyle = C.amber;
+      ctx.beginPath();
+      ctx.ellipse(lx, ly, W * (0.003 + lp * 0.007), 0.8 + lp * 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    for (var i = 0; i < 22; i++) {
+      var p = i / 21;
+      var y = horizon + Math.pow(p, 1.5) * (H - horizon);
+      var amp = 1 + p * 8;
+      var phase = t * (0.35 + p * 0.8) + i * 0.72;
+      ctx.beginPath();
+      for (var x = -24; x <= W + 24; x += 16) {
+        var yy = y + Math.sin(x * 0.009 + phase) * amp + Math.sin(x * 0.022 - phase * 0.65) * amp * 0.32;
+        if (x === -24) ctx.moveTo(x, yy);
+        else ctx.lineTo(x, yy);
+      }
+      ctx.strokeStyle = "rgba(48,104,120," + (0.09 + p * 0.1) + ")";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.beginPath();
+      for (var x2 = -24; x2 <= W + 24; x2 += 16) {
+        var yy2 = y - 1.2 + Math.sin(x2 * 0.009 + phase) * amp + Math.sin(x2 * 0.022 - phase * 0.65) * amp * 0.32;
+        if (x2 === -24) ctx.moveTo(x2, yy2);
+        else ctx.lineTo(x2, yy2);
+      }
+      ctx.strokeStyle = "rgba(178,220,226," + (0.03 + p * 0.06) + ")";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      if (i % 3 === 0) {
+        for (var cf = 0; cf < 3; cf++) {
+          var cfx = W * (0.14 + cf * 0.31) + Math.sin(t * 0.7 + i + cf) * 28;
+          var cfy = y + Math.sin(cfx * 0.009 + phase) * amp;
+          ctx.strokeStyle = "rgba(214,242,242,.11)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cfx, cfy, 7 + p * 5, 0.12, 1.18);
+          ctx.stroke();
+        }
+      }
+    }
+
+    for (var sf = 0; sf < seaFoam.length; sf++) {
+      var foam = seaFoam[sf];
+      var fx = foam.x * W + Math.sin(t * 0.4 + foam.phase) * 8;
+      var fy = horizon + foam.y * (H - horizon);
+      var fa = 0.1 + 0.06 * Math.sin(t * 1.3 + foam.phase);
+      ctx.strokeStyle = "rgba(198,232,235," + fa + ")";
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.arc(fx, fy, foam.size * 2.2, 0.15, 1.35);
+      ctx.stroke();
+    }
+
+    for (var sg = 0; sg < seaGlints.length; sg++) {
+      var glint = seaGlints[sg];
+      var gx = glint.x * W + Math.sin(t * 0.55 + glint.phase) * 6;
+      var gy = horizon + glint.y * (H - horizon);
+      ctx.globalAlpha = 0.05 + 0.04 * Math.sin(t * 1.6 + glint.phase);
+      ctx.fillStyle = C.paper;
+      ctx.fillRect(gx, gy, glint.len, 0.8);
+    }
+    ctx.globalAlpha = 1;
+
+    var poolY = horizon + (H - horizon) * 0.46;
+    var sinAim = Math.sin(game.aim);
+    if (sinAim > 0.12) {
+      var poolDist = (poolY - lamp.y) / sinAim;
+      var poolX = lamp.x + Math.cos(game.aim) * poolDist;
+      if (poolX > -W * 0.25 && poolX < W * 1.25) {
+        var poolW = Math.max(60, W * 0.075);
+        var pool = ctx.createRadialGradient(poolX, poolY, 0, poolX, poolY, poolW);
+        pool.addColorStop(0, "rgba(242,200,121,.16)");
+        pool.addColorStop(0.55, "rgba(242,200,121,.035)");
+        pool.addColorStop(1, "rgba(242,200,121,0)");
+        ctx.fillStyle = pool;
+        ctx.beginPath();
+        ctx.ellipse(poolX, poolY, poolW, poolW * 0.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        for (var pg = 0; pg < 9; pg++) {
+          var px = poolX + Math.sin(pg * 2.3 + t * 0.8) * poolW * 0.55;
+          var py = poolY + Math.cos(pg * 1.7 + t) * poolW * 0.09;
+          ctx.globalAlpha = 0.22;
+          ctx.fillStyle = C.warm;
+          ctx.fillRect(px, py, 4 + pg, 0.9);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    for (var f = 0; f < fog.length; f++) {
+      var blob = fog[f];
+      var fbx = ((blob.x + t * blob.speed) % 1.3 - 0.15) * W;
+      var fby = blob.y * H;
+      var fbr = blob.r * W;
+      var fg = ctx.createRadialGradient(fbx, fby, 0, fbx, fby, fbr);
+      fg.addColorStop(0, "rgba(150,178,190," + blob.a + ")");
+      fg.addColorStop(1, "rgba(150,178,190,0)");
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(fbx, fby, fbr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawRocks() {
+    for (var i = 0; i < rocks.length; i++) {
+      var rock = rocks[i];
+      var lit = isLit(rock.x, rock.y);
+      ctx.save();
+      ctx.translate(rock.x, rock.y);
+      ctx.beginPath();
+      for (var p = 0; p < rock.pts.length; p++) {
+        var pt = rock.pts[p];
+        if (p === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#020509";
+      ctx.fill();
+      ctx.strokeStyle = lit ? "rgba(242,200,121,.48)" : "rgba(18,36,46,.75)";
+      ctx.lineWidth = lit ? 1.4 : 1;
+      ctx.stroke();
+      if (lit) {
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = "rgba(242,200,121,.18)";
+        ctx.beginPath();
+        ctx.arc(0, 0, rock.r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.4;
+        ctx.strokeStyle = "rgba(232,226,212,.5)";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(0, rock.r * 0.35, rock.r * 0.55, 0.1, Math.PI - 0.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawHarbor(t) {
+    var x = harbor.x, y = harbor.y;
+    ctx.save();
+
+    // ponton
+    ctx.fillStyle = "#02070c";
+    ctx.fillRect(x - 80, y - 4, 94, 8);
+    ctx.fillStyle = "#0a1118";
+    ctx.fillRect(x - 80, y - 1, 94, 2);
+    for (var i = 0; i < 5; i++) {
+      ctx.fillStyle = "#071017";
+      ctx.fillRect(x - 76 + i * 20, y + 2, 3, 20);
+    }
+    ctx.fillStyle = "#0b151c";
+    ctx.fillRect(x - 84, y - 10, 4, 10);
+    ctx.fillRect(x - 18, y - 10, 4, 10);
+
+    // lueur chaude de la taverne
+    var glow = ctx.createRadialGradient(x + 12, y - 24, 0, x + 12, y - 24, 82);
+    glow.addColorStop(0, "rgba(242,200,121,.30)");
+    glow.addColorStop(0.55, "rgba(242,200,121,.10)");
+    glow.addColorStop(1, "rgba(242,200,121,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x + 12, y - 24, 82, 0, Math.PI * 2);
+    ctx.fill();
+
+    // soubassement
+    ctx.fillStyle = "#070c11";
+    ctx.fillRect(x - 8, y - 7, 40, 9);
+    ctx.fillStyle = "#101820";
+    ctx.fillRect(x - 8, y - 7, 40, 2);
+
+    // corps de la taverne
+    var bodyGrad = ctx.createLinearGradient(x, y - 30, x, y);
+    bodyGrad.addColorStop(0, "#12202a");
+    bodyGrad.addColorStop(1, "#071016");
+    ctx.fillStyle = bodyGrad;
+    ctx.fillRect(x - 4, y - 30, 34, 24);
+    ctx.strokeStyle = "rgba(180,140,80,.30)";
+    ctx.lineWidth = 0.7;
+    ctx.strokeRect(x - 4, y - 30, 34, 24);
+    ctx.strokeStyle = "rgba(120,95,60,.22)";
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y - 30); ctx.lineTo(x + 8, y - 6);
+    ctx.moveTo(x + 20, y - 30); ctx.lineTo(x + 20, y - 6);
+    ctx.moveTo(x - 4, y - 18); ctx.lineTo(x + 30, y - 18);
+    ctx.stroke();
+
+    // toit
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y - 30);
+    ctx.lineTo(x + 13, y - 46);
+    ctx.lineTo(x + 38, y - 30);
+    ctx.closePath();
+    ctx.fillStyle = "#03090e";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(180,140,80,.28)";
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(120,95,60,.20)";
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y - 33); ctx.lineTo(x + 13, y - 43);
+    ctx.moveTo(x + 2, y - 30); ctx.lineTo(x + 20, y - 38);
+    ctx.moveTo(x + 20, y - 30); ctx.lineTo(x + 31, y - 34);
+    ctx.stroke();
+
+    // cheminée
+    ctx.fillStyle = "#0a1218";
+    ctx.fillRect(x + 19, y - 46, 6, 13);
+    ctx.fillStyle = "#121c23";
+    ctx.fillRect(x + 18, y - 48, 8, 3);
+
+    // fenêtres allumées
+    function tavernWindow(wx, wy, ww, wh, phase) {
+      var flick = 0.78 + 0.22 * Math.sin(t * 3.1 + phase);
+      ctx.fillStyle = "rgba(242,200,121," + (0.22 * flick) + ")";
+      ctx.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);
+      ctx.fillStyle = "rgba(255,224,150," + (0.88 * flick) + ")";
+      ctx.fillRect(wx, wy, ww, wh);
+      ctx.strokeStyle = "rgba(40,30,20,.8)";
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(wx, wy, ww, wh);
+      ctx.beginPath();
+      ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
+      ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2);
+      ctx.stroke();
+    }
+    tavernWindow(x - 1, y - 24, 6, 7, 0);
+    tavernWindow(x + 12, y - 24, 6, 7, 2.1);
+
+    // porte
+    ctx.fillStyle = "#050b10";
+    ctx.fillRect(x + 22, y - 15, 8, 15);
+    ctx.fillStyle = "rgba(242,200,121,.55)";
+    ctx.fillRect(x + 24, y - 13, 4, 2);
+    ctx.strokeStyle = "rgba(180,140,80,.30)";
+    ctx.strokeRect(x + 22, y - 15, 8, 15);
+
+    // enseigne suspendue
+    ctx.strokeStyle = "rgba(180,140,80,.45)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x + 32, y - 29); ctx.lineTo(x + 32, y - 23);
+    ctx.stroke();
+    ctx.fillStyle = "#0a1218";
+    ctx.fillRect(x + 28, y - 23, 8, 6);
+    ctx.fillStyle = "rgba(242,200,121,.75)";
+    ctx.fillRect(x + 30, y - 21, 4, 1);
+    ctx.fillRect(x + 30, y - 19, 3, 1);
+
+    // tonneaux
+    ctx.fillStyle = "#0b1319";
+    ctx.fillRect(x + 32, y - 6, 5, 6);
+    ctx.fillRect(x + 37, y - 4, 4, 4);
+    ctx.strokeStyle = "rgba(180,140,80,.28)";
+    ctx.strokeRect(x + 32, y - 6, 5, 6);
+
+    // lanterne du ponton
+    var lanternGlow = ctx.createRadialGradient(x - 58, y - 13, 0, x - 58, y - 13, 22);
+    lanternGlow.addColorStop(0, "rgba(242,200,121,.42)");
+    lanternGlow.addColorStop(1, "rgba(242,200,121,0)");
+    ctx.fillStyle = lanternGlow;
+    ctx.beginPath();
+    ctx.arc(x - 58, y - 13, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,224,150,.9)";
+    ctx.fillRect(x - 60, y - 16, 4, 5);
+
+    // fumée de cheminée
+    for (var s = 0; s < 7; s++) {
+      var p = (t * 0.16 + s * 0.145) % 1;
+      var sx = x + 22 + Math.sin(t * 1.3 + s * 1.7) * (2 + p * 9);
+      var sy = y - 50 - p * 42;
+      var alpha = (1 - p) * 0.26;
+      ctx.fillStyle = "rgba(190,182,166," + alpha + ")";
+      ctx.beginPath();
+      ctx.arc(sx, sy, 1.6 + p * 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawBeam(t) {
+    var half = game.beamW;
+    var len = Math.hypot(W, H) * 1.15;
+    var b = game.battery / 100;
+    var flicker = game.battery < 15 ? 0.55 + 0.45 * Math.sin(t * 30) : 1;
+    var alpha = (0.25 + 0.75 * b) * flicker;
+    if (game.mode !== "playing") alpha *= 0.65;
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var grad = ctx.createRadialGradient(lamp.x, lamp.y, 4, lamp.x, lamp.y, len);
+    grad.addColorStop(0, "rgba(255,238,194," + (0.55 * alpha) + ")");
+    grad.addColorStop(0.18, "rgba(242,200,121," + (0.22 * alpha) + ")");
+    grad.addColorStop(0.65, "rgba(242,200,121," + (0.07 * alpha) + ")");
+    grad.addColorStop(1, "rgba(242,200,121,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(lamp.x, lamp.y);
+    ctx.arc(lamp.x, lamp.y, len, game.aim - half, game.aim + half);
+    ctx.closePath();
+    ctx.fill();
+
+    var core = ctx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, len * 0.9);
+    core.addColorStop(0, "rgba(255,246,220," + (0.65 * alpha) + ")");
+    core.addColorStop(0.3, "rgba(255,230,180," + (0.18 * alpha) + ")");
+    core.addColorStop(1, "rgba(255,230,180,0)");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.moveTo(lamp.x, lamp.y);
+    ctx.arc(lamp.x, lamp.y, len * 0.9, game.aim - half * 0.35, game.aim + half * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBoats(t) {
+    for (var i = 0; i < game.boats.length; i++) {
+      var b = game.boats[i];
+      var lit = b.lit || b.glow > 0.08;
+      var s = b.size * clamp(W / 900, 0.9, 1.7);
+
+      if (b.ring > 0) {
+        ctx.save();
+        ctx.globalAlpha = b.ring * (lit ? 0.18 : 0.72);
+        ctx.strokeStyle = C.amber;
+        ctx.lineWidth = lit ? 1 : 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 20 + (1 - b.ring) * 72, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      var angle = Math.atan2(harbor.y - b.y, harbor.x - b.x);
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(angle);
+      ctx.globalAlpha = lit ? 1 : 0.58 + b.ring * 0.2;
+
+      // sillage
+      ctx.strokeStyle = lit ? "rgba(232,226,212,.25)" : "rgba(232,226,212,.10)";
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(-11 * s, 5 * s);
+      ctx.lineTo(-24 * s, 9 * s);
+      ctx.moveTo(-6 * s, 7 * s);
+      ctx.lineTo(-15 * s, 14 * s);
+      ctx.stroke();
+
+      if (lit) {
+        var halo = ctx.createRadialGradient(0, -3, 0, 0, -3, 30 * s);
+        halo.addColorStop(0, "rgba(242,200,121," + (0.2 * b.glow) + ")");
+        halo.addColorStop(1, "rgba(242,200,121,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, -3, 30 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // filet derrière le chalutier
+      ctx.strokeStyle = lit ? "rgba(242,200,121,.24)" : "rgba(232,226,212,.10)";
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(-10 * s, 1 * s);
+      ctx.lineTo(-25 * s, 5 * s);
+      ctx.moveTo(-10 * s, 3 * s);
+      ctx.lineTo(-23 * s, 10 * s);
+      for (var n = 0; n < 3; n++) {
+        var nx = -14 * s - n * 4 * s;
+        ctx.moveTo(nx, 2 * s + n * 2 * s);
+        ctx.lineTo(nx - 2 * s, 6 * s + n * 2 * s);
+      }
+      ctx.stroke();
+
+      // coque
+      ctx.fillStyle = "#02060a";
+      ctx.beginPath();
+      ctx.moveTo(14 * s, 0);
+      ctx.lineTo(10 * s, 3.6 * s);
+      ctx.lineTo(-11 * s, 3.6 * s);
+      ctx.lineTo(-14 * s, 0);
+      ctx.lineTo(-11 * s, -2.6 * s);
+      ctx.lineTo(10 * s, -2.6 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = lit ? "rgba(242,200,121,.55)" : "rgba(232,226,212,.20)";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // cabine
+      ctx.fillStyle = "#02060a";
+      ctx.fillRect(-9 * s, -7.4 * s, 7 * s, 5 * s);
+      ctx.strokeStyle = lit ? "rgba(242,200,121,.42)" : "rgba(232,226,212,.16)";
+      ctx.strokeRect(-9 * s, -7.4 * s, 7 * s, 5 * s);
+      ctx.fillStyle = lit ? "rgba(255,224,150,.9)" : "rgba(242,200,121,.28)";
+      ctx.fillRect(-7.5 * s, -6.2 * s, 2.4 * s, 1.4 * s);
+      ctx.fillRect(-4.2 * s, -6.2 * s, 1.8 * s, 1.4 * s);
+
+      // mât et bôme
+      ctx.strokeStyle = lit ? "rgba(242,200,121,.62)" : "rgba(232,226,212,.26)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(1 * s, -2 * s);
+      ctx.lineTo(1 * s, -15 * s);
+      ctx.moveTo(1 * s, -12 * s);
+      ctx.lineTo(-8 * s, -8 * s);
+      ctx.moveTo(-2 * s, -8 * s);
+      ctx.lineTo(-2 * s, -16 * s);
+      ctx.stroke();
+
+      // feux de navigation
+      if (lit) {
+        ctx.fillStyle = "rgba(220,80,60,.85)";
+        ctx.beginPath(); ctx.arc(-13 * s, -1 * s, 1 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(80,210,150,.85)";
+        ctx.beginPath(); ctx.arc(13 * s, -1 * s, 1 * s, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // feu de mât
+      ctx.fillStyle = lit ? C.warm : "rgba(242,200,121,.55)";
+      if (lit) {
+        ctx.shadowColor = C.warm;
+        ctx.shadowBlur = 12 * b.glow;
+      }
+      ctx.beginPath();
+      ctx.arc(1 * s, -15 * s, lit ? 1.9 * s : 1.1 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.restore();
+    }
+  }
+
+  function drawLighthouse(t) {
+    var top = lamp.y + 38;
+    var bottom = H * 0.78;
+    var halfBase = Math.max(32, W * 0.031);
+    var halfTop = Math.max(15, W * 0.015);
+    var cx = lamp.x;
+
+    ctx.save();
+
+    // rochers
+    function rock(rx, ry, ox, oy) {
+      ctx.beginPath();
+      ctx.ellipse(cx + ox, bottom + oy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#0a141c";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(180,140,80,.10)";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+    rock(halfBase * 1.55, 20, 0, 10);
+    rock(halfBase * 0.65, 12, -halfBase * 1.05, 16);
+    rock(halfBase * 0.55, 10, halfBase * 1.05, 15);
+    ctx.strokeStyle = "rgba(232,226,212,.10)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.arc(cx - halfBase * 0.35, bottom + 8, halfBase * 0.82, 0.2, Math.PI - 0.25);
+    ctx.stroke();
+
+    // tour en pierre sombre
+    ctx.beginPath();
+    ctx.moveTo(cx - halfBase, bottom);
+    ctx.lineTo(cx - halfTop, top);
+    ctx.lineTo(cx + halfTop, top);
+    ctx.lineTo(cx + halfBase, bottom);
+    ctx.closePath();
+    var bodyGrad = ctx.createLinearGradient(cx - halfBase, 0, cx + halfBase, 0);
+    bodyGrad.addColorStop(0, "#22343d");
+    bodyGrad.addColorStop(0.45, "#152630");
+    bodyGrad.addColorStop(1, "#0a151c");
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    for (var yy = top + 10; yy < bottom; yy += 15) {
+      ctx.strokeStyle = "rgba(180,140,80,.16)";
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(cx - halfBase, yy);
+      ctx.lineTo(cx + halfBase, yy);
+      ctx.stroke();
+    }
+    for (var row = 0; row < 9; row++) {
+      var jy = top + 10 + row * 15;
+      var jx = cx + (row % 2 ? 10 : -9);
+      ctx.strokeStyle = "rgba(180,140,80,.10)";
+      ctx.beginPath();
+      ctx.moveTo(jx, jy);
+      ctx.lineTo(jx, jy + 15);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(242,200,121,.10)";
+    ctx.fillRect(cx - halfBase, top + (bottom - top) * 0.78, halfBase * 2, 5);
+    ctx.restore();
+    ctx.strokeStyle = "rgba(242,200,121,.35)";
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,240,200,.12)";
+    ctx.beginPath();
+    ctx.moveTo(cx - halfBase + 2, bottom);
+    ctx.lineTo(cx - halfTop + 1, top);
+    ctx.stroke();
+
+    // galerie
+    var galleryW = halfTop * 2 + 18;
+    ctx.fillStyle = "#03090e";
+    ctx.fillRect(cx - galleryW / 2, top - 5, galleryW, 7);
+    ctx.fillStyle = "rgba(242,200,121,.55)";
+    ctx.fillRect(cx - galleryW / 2, top + 1, galleryW, 1);
+    ctx.strokeStyle = "rgba(242,200,121,.38)";
+    ctx.lineWidth = 0.8;
+    for (var r = 0; r < 6; r++) {
+      var rx = cx - galleryW / 2 + 4 + r * (galleryW - 8) / 5;
+      ctx.beginPath();
+      ctx.moveTo(rx, top - 5);
+      ctx.lineTo(rx, top - 13);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(cx - galleryW / 2 + 2, top - 13);
+    ctx.lineTo(cx + galleryW / 2 - 2, top - 13);
+    ctx.stroke();
+
+    // chambre de la lampe
+    ctx.fillStyle = "#071016";
+    ctx.fillRect(cx - 19, lamp.y - 17, 38, 34);
+    var lampFlick = 0.78 + 0.22 * Math.sin(t * 3.2);
+    ctx.fillStyle = "rgba(255,224,150," + (0.82 * lampFlick) + ")";
+    ctx.fillRect(cx - 14, lamp.y - 12, 28, 24);
+    ctx.strokeStyle = "rgba(5,10,14,.9)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx - 19, lamp.y - 17, 38, 34);
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, lamp.y); ctx.lineTo(cx + 14, lamp.y);
+    ctx.moveTo(cx, lamp.y - 12); ctx.lineTo(cx, lamp.y + 12);
+    ctx.stroke();
+
+    // toit sombre
+    ctx.beginPath();
+    ctx.moveTo(cx - 25, lamp.y - 17);
+    ctx.lineTo(cx, lamp.y - 41);
+    ctx.lineTo(cx + 25, lamp.y - 17);
+    ctx.closePath();
+    ctx.fillStyle = "#03090e";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(242,200,121,.38)";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(180,140,80,.18)";
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(cx - 18, lamp.y - 22); ctx.lineTo(cx + 18, lamp.y - 22);
+    ctx.moveTo(cx - 11, lamp.y - 28); ctx.lineTo(cx + 11, lamp.y - 28);
+    ctx.stroke();
+
+    // conduit et fumée
+    ctx.fillStyle = "#0a1218";
+    ctx.fillRect(cx + 9, lamp.y - 42, 4, 9);
+    ctx.fillStyle = "#121c23";
+    ctx.fillRect(cx + 8, lamp.y - 43, 6, 2);
+    for (var s = 0; s < 5; s++) {
+      var p = (t * 0.13 + s * 0.2) % 1;
+      var sx = cx + 11 + Math.sin(t * 1.2 + s * 2) * (1 + p * 6);
+      var sy = lamp.y - 45 - p * 28;
+      ctx.fillStyle = "rgba(200,192,176," + ((1 - p) * 0.24) + ")";
+      ctx.beginPath();
+      ctx.arc(sx, sy, 1.4 + p * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    var glow = ctx.createRadialGradient(cx, lamp.y, 1, cx, lamp.y, 64);
+    glow.addColorStop(0, "rgba(255,245,215,.95)");
+    glow.addColorStop(0.12, "rgba(242,200,121,.55)");
+    glow.addColorStop(1, "rgba(242,200,121,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, lamp.y, 64, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff6dc";
+    ctx.beginPath();
+    ctx.arc(cx, lamp.y, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // porte
+    ctx.fillStyle = "#050b10";
+    ctx.fillRect(cx - 8, bottom - 27, 16, 27);
+    ctx.fillStyle = "rgba(242,200,121,.55)";
+    ctx.fillRect(cx - 5, bottom - 23, 10, 2);
+    ctx.strokeStyle = "rgba(180,140,80,.35)";
+    ctx.strokeRect(cx - 8, bottom - 27, 16, 27);
+    ctx.fillStyle = "#0a1218";
+    ctx.fillRect(cx - 10, bottom - 2, 20, 3);
+    var doorGlow = ctx.createRadialGradient(cx - 13, bottom - 30, 0, cx - 13, bottom - 30, 18);
+    doorGlow.addColorStop(0, "rgba(242,200,121,.34)");
+    doorGlow.addColorStop(1, "rgba(242,200,121,0)");
+    ctx.fillStyle = doorGlow;
+    ctx.beginPath();
+    ctx.arc(cx - 13, bottom - 30, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,224,150,.9)";
+    ctx.fillRect(cx - 15, bottom - 32, 4, 5);
+    ctx.strokeStyle = "rgba(180,140,80,.35)";
+    ctx.strokeRect(cx - 15, bottom - 32, 4, 5);
+
+    // fenêtres
+    var rowTop = top + 34;
+    var rowGap = Math.max(30, (bottom - rowTop - 42) / 2.3);
+    for (var w = 0; w < 6; w++) {
+      var col = w % 2;
+      var row2 = Math.floor(w / 2);
+      var wx = cx + (col === 0 ? -13 : 7);
+      var wy = rowTop + row2 * rowGap;
+      var lit = w < game.saved;
+      var flick = 0.72 + 0.28 * Math.sin(t * 2.4 + w * 1.7);
+      if (lit) {
+        ctx.fillStyle = "rgba(242,200,121," + (0.22 * flick) + ")";
+        ctx.fillRect(wx - 3, wy - 3, 12, 15);
+        ctx.fillStyle = "rgba(255,224,150," + (0.9 * flick) + ")";
+        ctx.fillRect(wx, wy, 6, 9);
+        ctx.shadowColor = "rgba(242,200,121,.7)";
+        ctx.shadowBlur = 10;
+      } else {
+        ctx.fillStyle = "rgba(242,200,121,.38)";
+        ctx.fillRect(wx, wy, 6, 9);
+        ctx.fillStyle = "rgba(242,200,121,.10)";
+        ctx.fillRect(wx - 2, wy - 2, 10, 13);
+      }
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(5,10,14,.9)";
+      ctx.strokeRect(wx, wy, 6, 9);
+      ctx.beginPath();
+      ctx.moveTo(wx + 3, wy); ctx.lineTo(wx + 3, wy + 9);
+      ctx.moveTo(wx, wy + 4.5); ctx.lineTo(wx + 6, wy + 4.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawExplosions() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var i = 0; i < game.explosions.length; i++) {
+      var e = game.explosions[i];
+      var p = 1 - e.life / e.max;
+      var r = 8 + p * 92;
+      var a = 1 - p;
+      var g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
+      g.addColorStop(0, "rgba(255,246,215," + (a * 0.9) + ")");
+      g.addColorStop(0.25, "rgba(255,170,70," + (a * 0.75) + ")");
+      g.addColorStop(0.7, "rgba(220,80,40," + (a * 0.35) + ")");
+      g.addColorStop(1, "rgba(220,80,40,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (p < 0.25) {
+        ctx.globalAlpha = (0.25 - p) * 2.8;
+        ctx.fillStyle = "#fff6dc";
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, r * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = a * 0.6;
+      ctx.strokeStyle = C.warm;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, r * 1.06, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var i = 0; i < game.particles.length; i++) {
+      var p = game.particles[i];
+      var a = clamp(p.life / p.max, 0, 1);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (game.shake > 0) {
+      ctx.translate(rand(-game.shake, game.shake), rand(-game.shake, game.shake));
+    }
+    drawSky(t);
+    drawSea(t);
+    drawAmbientTrawlers(t);
+    drawRocks();
+    drawHarbor(t);
+    drawBeam(t);
+    drawBoats(t);
+    drawLighthouse(t);
+    drawParticles();
+    drawExplosions();
+    ctx.restore();
+  }
+
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (game.mode === "playing") update(dt);
+    else if (game.mode === "intro") ambient(dt);
+    draw(now / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  /* --------------------------------------------------------------- input */
+  function canvasPoint(e) {
+    var r = canvas.getBoundingClientRect();
+    if (document.body.classList.contains("rotated")) {
+      return { x: e.clientY - r.top, y: canvas.clientHeight - (e.clientX - r.left) };
+    }
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function setAim(e) {
+    var point = canvasPoint(e);
+    var x = point.x;
+    var y = point.y;
+    var dx = x - lamp.x;
+    var dy = y - lamp.y;
+    if (Math.abs(dx) + Math.abs(dy) > 2) game.aim = Math.atan2(dy, dx);
+  }
+
+  canvas.addEventListener("pointermove", function (e) {
+    if (game.mode === "playing") setAim(e);
+  });
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (game.mode !== "playing") return;
+    setAim(e);
+    if (e.pointerType === "mouse") mouseWide = true;
+  });
+
+  window.addEventListener("pointerup", function () {
+    mouseWide = false;
+  });
+  window.addEventListener("pointercancel", function () {
+    mouseWide = false;
+  });
+
+  function pressWide(e) {
+    e.preventDefault();
+    buttonWide = true;
+    wideBtn.classList.add("held");
+    if (wideBtn.setPointerCapture && e.pointerId !== undefined) {
+      try { wideBtn.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    }
+  }
+  function releaseWide() {
+    buttonWide = false;
+    wideBtn.classList.remove("held");
+  }
+  wideBtn.addEventListener("pointerdown", pressWide);
+  wideBtn.addEventListener("pointerup", releaseWide);
+  wideBtn.addEventListener("pointercancel", releaseWide);
+  wideBtn.addEventListener("pointerleave", releaseWide);
+
+  window.addEventListener("keydown", function (e) {
+    if (game.mode !== "playing") return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      keyWide = true;
+    } else if (e.code === "ArrowLeft") {
+      e.preventDefault();
+      game.aim -= 0.055;
+    } else if (e.code === "ArrowRight") {
+      e.preventDefault();
+      game.aim += 0.055;
+    }
+  });
+  window.addEventListener("keyup", function (e) {
+    if (e.code === "Space") keyWide = false;
+  });
+
+  muteBtn.addEventListener("click", function () { Sound.toggle(); });
+  startBtn.addEventListener("click", startGame);
+  replayBtn.addEventListener("click", startGame);
+  for (var fb = 0; fb < fishButtons.length; fb++) {
+    fishButtons[fb].addEventListener("click", function () { openCodex("fish"); });
+  }
+  for (var sb = 0; sb < storyButtons.length; sb++) {
+    storyButtons[sb].addEventListener("click", function () { openCodex("story"); });
+  }
+  fullBtn.addEventListener("click", toggleOrientation);
+  pauseBtn.addEventListener("click", togglePause);
+  setBtn.addEventListener("click", openSettings);
+  resumeBtn.addEventListener("click", resumeGame);
+  settingsClose.addEventListener("click", closeSettings);
+  settingsEl.addEventListener("click", function (e) { if (e.target === settingsEl) closeSettings(); });
+  musicRange.addEventListener("input", function () {
+    Sound.setMusicVolume(Number(this.value) / 100);
+    musicValue.textContent = this.value + "%";
+    saveAudioSettings();
+  });
+  sfxRange.addEventListener("input", function () {
+    Sound.setSfxVolume(Number(this.value) / 100);
+    sfxValue.textContent = this.value + "%";
+    saveAudioSettings();
+  });
+  journalBtn.addEventListener("click", function () { openCodex("fish"); });
+  codexStoryBtn.addEventListener("click", function () { openCodex("story"); });
+  codexFishBtn.addEventListener("click", function () { openCodex("fish"); });
+  codexClose.addEventListener("click", closeCodex);
+  codexCloseX.addEventListener("click", closeCodex);
+  codexEl.addEventListener("click", function (e) { if (e.target === codexEl) closeCodex(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!codexEl.hidden) closeCodex();
+    else if (!settingsEl.hidden) closeSettings();
+    else if (!pauseEl.hidden) resumeGame();
+    else if (game.mode === "playing") pauseGame();
+  });
+
+  window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", function () { setTimeout(resize, 80); });
+  document.addEventListener("fullscreenchange", function () { setTimeout(resize, 80); });
+
+  var savedAudio = loadAudioSettings();
+  Sound.musicVolume = savedAudio.music;
+  Sound.sfxVolume = savedAudio.sfx;
+  syncAudioControls();
+  updateFishCount();
+  resize();
+  last = performance.now();
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator && window.top === window) {
+    // Reload once when a new worker takes over a page that was already controlled,
+    // so a phone holding an old build switches to the new one on the next visit.
+    let swapped = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swapped) return;
+      swapped = true;
+      // Storage can be blocked (private mode). Skip the reload in that case:
+      // the new worker still takes over, and we avoid a reload loop.
+      let n;
+      try { n = +(sessionStorage.getItem('swReloads') || 0); } catch { return; }
+      if (n >= 2) return;
+      try { sessionStorage.setItem('swReloads', n + 1); } catch { return; }
+      location.reload();
+    });
+    // The query string is the cache version. A phone still holding an older worker
+    // sees a new script URL here and installs this one instead of staying stuck on
+    // the old cache.
+    navigator.serviceWorker.register('sw.js?v=1.0', { updateViaCache: 'none' }).catch(() => {});
+  }
+</script>
+</body>
+</html>

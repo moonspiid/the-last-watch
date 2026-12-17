@@ -1,0 +1,14 @@
+{
+  "name": "the-last-watch",
+  "productName": "The Last Watch",
+  "version": "1.0.0",
+  "description": "The Last Watch - one lighthouse, six boats, one night",
+  "main": "main.js",
+  "private": true,
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-packager": "^17.1.2"
+  },
+  "author": "moonspiid"
+}
